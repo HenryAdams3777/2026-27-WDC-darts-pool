@@ -82,6 +82,7 @@
   .nx .when { display:block; color:#b9d3c3; font-size:12.5px; }
   .nx .outl { color:#8fa89a; font-size:13px; margin-top:8px; grid-column:1/-1; border:0; }
   .nx .hd { grid-column:1/-1; font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow); font-size:16px; border:0; padding-bottom:0; }
+  td.who.quad { font-size:12px; font-weight:500; color:#3d5a4a; }
   td.pk.hid { color:var(--win); font-weight:800; font-size:18px; text-align:center; }
   .sticky-left { position:sticky; left:14px; max-width:calc(100vw - 60px); }
   .reveal { background:var(--yellow); color:var(--dark); font-weight:700; text-align:center; padding:9px 12px; margin-bottom:10px; }
@@ -363,7 +364,7 @@ function readPlayers(rows, results) {
   const H = rows[hi];
   const c = {
     num: col(H, "#"), grp: col(H, "group"), player: col(H, "player"), seed: col(H, "bracket seed", "seed"),
-    odds: col(H, "odds"), wins: col(H, "wins", "matches won"), out: col(H, "out", "eliminated"),
+    odds: col(H, "odds"), quad: col(H, "bracket quandrant", "bracket quadrant", "quadrant", "quandrant"), wins: col(H, "wins", "matches won"), out: col(H, "out", "eliminated"),
     t180: col(H, "180s", "180s thrown", "tournament 180s"), t170: col(H, "170s", "170 cos", "170 checkouts", "170"),
     nine: col(H, "9 darters", "9-darters", "nine darters", "9 dart finishes"),
   };
@@ -381,6 +382,7 @@ function readPlayers(rows, results) {
     const out = wins < 7 && ["y","yes","x","true","out","1"].includes(outCell);
     const p = {
       name, group, seed: c.seed >= 0 ? (r[c.seed] ?? "").trim() : "", odds: c.odds >= 0 ? (r[c.odds] ?? "") : "",
+      quad: (c.quad >= 0 ? (r[c.quad] ?? "").trim() : "") || drawQuadrant(name),
       wins, out,
       n180: res ? res.n180 : (c.t180 >= 0 ? num(r[c.t180]) : 0),
       n170: res ? res.n170 : (c.t170 >= 0 ? num(r[c.t170]) : 0),
@@ -487,7 +489,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
 let playerSort = { key: "order", dir: 1 };
 function renderPlayers(players, pickCount) {
   const cols = [
-    ["name","Player"],["odds","Odds","c"],["status","Status"],["n180","180s","c"],["n170","170 COs","c"],
+    ["name","Player"],["quad","Quadrant"],["odds","Odds","c"],["status","Status"],["n180","180s","c"],["n170","170 COs","c"],
     ["n9","9-Dart","c"],["picked","Picked","c"],["pts","Points","c"],
   ];
   const head = document.getElementById("pHead");
@@ -515,10 +517,16 @@ function renderPlayers(players, pickCount) {
     const sc = p.cls === "champ" ? "status-champ" : p.cls === "out" ? "status-out" : "status-alive";
     const odds = p.odds ? (String(p.odds).trim().startsWith("+") ? p.odds : "+" + p.odds) : "";
     tb.insertAdjacentHTML("beforeend", `<tr>
-      <td class="who">${esc(p.name)}</td><td class="c">${esc(odds)}</td>
+      <td class="who">${esc(p.name)}</td><td class="who quad">${esc(p.quad)}</td><td class="c">${esc(odds)}</td>
       <td class="${sc}">${esc(p.status)}</td><td class="c">${p.n180}</td><td class="c">${p.n170}</td><td class="c">${p.n9}</td>
       <td class="c">${picksHidden() ? "–" : p.picked}</td><td class="c pts">${fmt(p.pts)}</td></tr>`);
   }
+}
+
+// Which top-4 seed's quarter of the draw a player is in (from the official draw order).
+function drawQuadrant(name) {
+  const i = DRAW.findIndex(([m, a, b]) => norm(a) === norm(name) || norm(b) === norm(name));
+  return i < 0 ? "" : QUARTERS[Math.floor(i / 16)];
 }
 
 /* ---------- Live schedule (IMPORTXML from darts-championship.com) ---------- */
