@@ -60,7 +60,19 @@
   .box .row:last-child { border-bottom:0; }
   .box .row span:last-child { color:var(--yellow); font-weight:700; }
   #msg { margin-top:12px; }
+  tr.entry td.who { cursor:pointer; }
+  tr.entry td.who::after { content:" ▾"; color:var(--muted); font-size:12px; }
+  tr.entry.open td.who::after { content:" ▴"; }
+  tr.det > td { background:var(--panel); color:var(--white); padding:10px 14px 14px; white-space:normal; }
+  .nx { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:6px 18px; max-width:1180px; }
+  .nx div { border-bottom:1px solid rgba(255,255,255,.12); padding:5px 0; font-size:13.5px; line-height:1.35; }
+  .nx .g { color:var(--yellow); font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; font-size:14px; margin-right:6px; }
+  .nx .pn { font-weight:700; }
+  .nx .when { display:block; color:#b9d3c3; font-size:12.5px; }
+  .nx .outl { color:#8fa89a; font-size:13px; margin-top:8px; grid-column:1/-1; border:0; }
+  .nx .hd { grid-column:1/-1; font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow); font-size:16px; border:0; padding-bottom:0; }
   td.pk.hid { color:var(--win); font-weight:800; font-size:18px; text-align:center; }
+  .sticky-left { position:sticky; left:14px; max-width:calc(100vw - 60px); }
   .reveal { background:var(--yellow); color:var(--dark); font-weight:700; text-align:center; padding:9px 12px; margin-bottom:10px; }
   .err { background:#fff6d6; color:#5a4300; border:2px solid var(--yellow); padding:12px 14px; font-size:14px; }
 
@@ -119,7 +131,7 @@
       <thead><tr id="bHead"></tr></thead>
       <tbody id="boardBody"></tbody>
     </table></div>
-    <div class="sub note">Ties are broken by total 180s + 170 checkouts + nine-dart finishes by all 12 picks. Picks from Groups 8–12 score double points. Scroll sideways to see every pick.</div>
+    <div class="sub note">Ties are broken by total 180s + 170 checkouts + nine-dart finishes by all 12 picks. Picks from Groups 8–12 score double points. Click an entrant's name to see when their players play next.</div>
   </section>
 
   <section id="players">
@@ -157,6 +169,7 @@ const PUBLISHED_ID = "2PACX-1vRZiAzMuajy15LTE9Fo9xJr_xGAjKmr7fg3N_uupk6J0tZaTQEI
 const PLAYERS_GID = "483939910";   // the "Groups" tab (already filled in)
 const ENTRIES_GID = "919036864";            // ← paste the gid number of your "Entries" tab here
 const RESULTS_GID = "502253779";            // ← paste the gid number of your "Results" tab here
+const SCHEDULE_GID = "1280782316";           // ← paste the gid number of your "Schedule" tab (the IMPORTXML formula) here
 
 // Points for each stage reached and for each bonus.
 const ROUND_POINTS = [
@@ -182,6 +195,7 @@ const pubCsv = gid => `https://docs.google.com/spreadsheets/d/e/${PUBLISHED_ID}/
 const PLAYERS_CSV_URL = PLAYERS_GID ? pubCsv(PLAYERS_GID) : "";
 const ENTRIES_CSV_URL = ENTRIES_GID ? pubCsv(ENTRIES_GID) : "";
 const RESULTS_CSV_URL = RESULTS_GID ? pubCsv(RESULTS_GID) : "";
+const SCHEDULE_CSV_URL = SCHEDULE_GID ? pubCsv(SCHEDULE_GID) : "";
 
 const ROUND_NAMES = ["Round 1","Round 2","Round 3","Round 4","Quarter-Final","Semi-Final","Final","Champion"];
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’‘]/g,"'").toLowerCase().replace(/\s+/g," ").trim();
@@ -355,7 +369,23 @@ function readEntries(rows, byName) {
   return { entries, unknown: [...unknown], groupNums };
 }
 
-function renderBoard(entries, groupNums) {
+const openEntrants = new Set();   // remembers which panels are open across refreshes
+function nextPanel(e, groupNums, rounds, byName) {
+  if (picksHidden()) return `<div class="nx"><div class="hd">Next matches</div><div style="grid-column:1/-1;border:0">🔒 Picks are revealed when the tournament starts on Friday, December 11 at 2:00 PM ET.</div></div>`;
+  const live = [], gone = [];
+  groupNums.forEach(g => {
+    const p = e.byGroup[g]; if (!p) return;
+    const n = nextMatch(p.name, rounds, byName);
+    if (!n) return;
+    if (n.done) { (n.done.startsWith("Champion") ? live : gone).push(n.done.startsWith("Champion")
+        ? `<div><span class="g">G${g}</span><span class="pn">${esc(p.name)}</span> · ${n.done}</div>` : `${esc(p.name)} (${n.done.replace("Out – ", "")})`); return; }
+    live.push(`<div><span class="g">G${g}</span><span class="pn">${esc(p.name)}</span> vs ${esc(n.opp)}<span class="when">${n.round} · ${esc(n.when)}</span></div>`);
+  });
+  return `<div class="nx"><div class="hd">Next matches</div>${live.join("") || '<div style="border:0">No picks left in the tournament.</div>'}` +
+    (gone.length ? `<div class="outl">Eliminated: ${gone.join(", ")}</div>` : "") + `</div>`;
+}
+
+function renderBoard(entries, groupNums, rounds, byName) {
   const note = document.getElementById("revealNote");
   note.hidden = !picksHidden();
   note.textContent = "🔒 Picks are hidden until the tournament starts on Friday, December 11 at 2:00 PM ET.";
@@ -374,8 +404,19 @@ function renderBoard(entries, groupNums) {
       if (!p) return `<td class="pk"></td>`;
       return `<td class="pk" title="${esc(p.status)}"><span class="${p.cls}"><span class="nm">${esc(p.name)}</span></span><span class="v">${fmt(p.pts)} pts</span></td>`;
     }).join("");
-    tb.insertAdjacentHTML("beforeend", `<tr><td class="rank sticky1">${rank}</td><td class="who sticky2">${esc(e.name)}</td>` +
-      `<td class="c">${e.alive}/${e.picks.length}</td><td class="c pts">${fmt(e.pts)}</td><td class="c">${e.n180}</td><td class="c">${e.n170}</td><td class="c">${e.n9}</td>${cells}</tr>`);
+    const isOpen = openEntrants.has(e.name);
+    const row = document.createElement("tr");
+    row.className = "entry" + (isOpen ? " open" : "");
+    row.innerHTML = `<td class="rank sticky1">${rank}</td><td class="who sticky2">${esc(e.name)}</td>` +
+      `<td class="c">${e.alive}/${e.picks.length}</td><td class="c pts">${fmt(e.pts)}</td><td class="c">${e.n180}</td><td class="c">${e.n170}</td><td class="c">${e.n9}</td>${cells}`;
+    const det = document.createElement("tr");
+    det.className = "det"; det.hidden = !isOpen;
+    det.innerHTML = `<td colspan="${7 + groupNums.length}"><div class="sticky-left">${nextPanel(e, groupNums, rounds, byName)}</div></td>`;
+    row.querySelector("td.who").onclick = () => {
+      det.hidden = !det.hidden; row.classList.toggle("open", !det.hidden);
+      det.hidden ? openEntrants.delete(e.name) : openEntrants.add(e.name);
+    };
+    tb.append(row, det);
   });
   if (!entries.length) tb.innerHTML = `<tr><td colspan="${7 + groupNums.length}" class="who">No entries yet.</td></tr>`;
 }
@@ -417,6 +458,48 @@ function renderPlayers(players, pickCount) {
   }
 }
 
+/* ---------- Live schedule (IMPORTXML from darts-championship.com) ---------- */
+// Different spellings used by darts-championship.com → spelling on your Groups tab
+const NAME_ALIASES = { "robert owen": "rob owen", "michael mansell": "mickey mansell", "cameron crabtree": "cam crabtree" };
+const canon = n => { const k = norm(n).replace(/-/g, " ").replace(/\s+/g, " "); return NAME_ALIASES[k] || k; };
+
+// Reads cells like "#65(4)Luke HumphriesvsOwen Bates(96)" or "#97 (R3)TBDvsTBD" → Map(matchNo → {a, b})
+function readLive(rows) {
+  const map = new Map();
+  const re = /^#(\d+)\s*(?:\(R\d\))?\s*(?:\(\d+\))?\s*(.*?)\s*vs\s*(.*?)\s*(?:\(\d+\))?\s*$/;
+  for (const r of rows) for (const cell of r) {
+    const m = String(cell || "").trim().match(re);
+    if (!m) continue;
+    const clean = x => (x || "").replace(/\(\d+\)/g, "").trim();
+    const a = clean(m[2]), b = clean(m[3]);
+    map.set(+m[1], { a: /^tbd$/i.test(a) ? "" : a, b: /^tbd$/i.test(b) ? "" : b });
+  }
+  return map;
+}
+
+// Session for each match number (matches are numbered in order of play).
+function sessionOf(m) {
+  if (m <= 64)  return Math.ceil(m / 4);                 // R1: S1–S16
+  if (m <= 96)  return 17 + Math.floor((m - 65) / 4);    // R2: S17–S24
+  if (m <= 111) return 25 + Math.floor((m - 97) / 3);    // R3: S25–S29
+  if (m <= 114) return 30;                               // S30: last R3 + first two R4
+  if (m <= 117) return 31;
+  if (m <= 120) return 32;
+  if (m <= 122) return 33;
+  if (m <= 124) return 34;
+  if (m <= 126) return 35;
+  return 36;
+}
+const ROUND_RANGE = { 1: [1, 64], 2: [65, 96], 3: [97, 112], 4: [113, 120], 5: [121, 124], 6: [125, 126], 7: [127, 127] };
+function sessionWhen(m) {
+  const s = SESSIONS.find(x => x[0] === sessionOf(m));
+  if (!s) return "";
+  const [y, mo, da] = s[1].split("-").map(Number);
+  const d = new Date(Date.UTC(y, mo - 1, da, 12)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  return `${d} · ${timeLabel(s[2], s[3])}`;
+}
+let LIVE = new Map();   // filled on load
+
 /* ---------- Bracket ---------- */
 // Builds every round from the draw. A player has reached level L if their Wins >= L.
 function buildBracket(byName) {
@@ -436,6 +519,43 @@ function buildBracket(byName) {
     entrants = matches.map(x => x.winner);
   }
   return { rounds, seed };
+}
+
+// When each later round is played (exact sessions are set by the PDC during the event).
+const ROUND_WHEN = { 2: "Dec 20–23", 3: "Dec 27–29", 4: "Dec 29–30", 5: "Fri, Jan 1", 6: "Sat, Jan 2 · 2:30 PM ET", 7: "Sun, Jan 3 · 3:00 PM ET" };
+const ROUND_LABEL = { 1: "Round 1", 2: "Round 2", 3: "Round 3", 4: "Round 4", 5: "Quarter-Final", 6: "Semi-Final", 7: "Final" };
+
+// Next opponent + timing for a player who is still alive.
+function nextMatch(name, rounds, byName) {
+  const p = byName.get(norm(name));
+  if (!p) return null;
+  if (p.wins >= 7) return { done: "Champion 🏆" };
+  if (p.out) return { done: "Out – " + ROUND_NAMES[p.wins] };
+  const level = p.wins + 1;
+  const list = rounds[level - 1];
+  const idx = list.findIndex(m => m.a === p.name || m.b === p.name);
+  if (idx < 0) return null;
+  const m = list[idx];
+  const isA = m.a === p.name;
+  let opp = isA ? m.b : m.a;
+  if (!opp && level > 1) {
+    const feeder = rounds[level - 2][2 * idx + (isA ? 1 : 0)];
+    const nm = x => x || "TBD";
+    opp = `winner of ${nm(feeder.a)} vs ${nm(feeder.b)}`;
+  }
+  let when = level === 1 ? `M${m.m} · ${r1Date(m.m)}` : ROUND_WHEN[level];
+  if (level > 1 && LIVE.size) {
+    const [lo, hi] = ROUND_RANGE[level], me = canon(p.name);
+    for (let n = lo; n <= hi; n++) {
+      const x = LIVE.get(n);
+      if (!x || (canon(x.a) !== me && canon(x.b) !== me)) continue;
+      when = `M${n} · ${sessionWhen(n)}`;
+      const other = canon(x.a) === me ? x.b : x.a;
+      if (other) opp = (byName.get(canon(other)) || { name: other }).name;
+      break;
+    }
+  }
+  return { round: ROUND_LABEL[level], opp: opp || "TBD", when };
 }
 
 function playerRow(name, match, seed, isChamp) {
@@ -519,6 +639,14 @@ function renderSchedule(byName) {
         return `<li><span class="mn">M${m}</span>${pn(a)}<span class="sub">vs</span>${pn(b)}</li>`;
       }).join("") + "</ul>";
     }
+    if (!m1 && LIVE.size) {
+      const games = [...LIVE.entries()].filter(([n, x]) => n > 64 && sessionOf(n) === sn && (x.a || x.b));
+      if (games.length) list = "<ul>" + games.map(([n, x]) => {
+        const nm = v => v ? esc((byName.get(canon(v)) || { name: v }).name) : '<span class="sub">TBD</span>';
+        const sd = v => { const p = v && byName.get(canon(v)); return p && p.seed ? `<span class="sd">(${esc(p.seed)})</span> ` : ""; };
+        return `<li><span class="mn">M${n}</span><span>${sd(x.a)}${nm(x.a)}</span><span class="sub">vs</span><span>${sd(x.b)}${nm(x.b)}</span></li>`;
+      }).join("") + "</ul>";
+    }
     const fmtTxt = FORMAT[round] || "";
     html += `<div class="sess ${past ? "past" : ""} ${i === nextIdx ? "next" : ""}">
       <div class="top"><span><b>${timeLabel(h, mi)}</b> · ${esc(label)}${i === nextIdx ? '<span class="badge">NEXT</span>' : ""}</span>
@@ -549,19 +677,22 @@ async function getCSV(url) {
 async function load() {
   const msg = document.getElementById("msg");
   try {
-    let pRows, eRows, rRows = null, demo = false;
+    let pRows, eRows, rRows = null, sRows = null, demo = false;
     if (!PLAYERS_CSV_URL || !ENTRIES_CSV_URL) { [pRows, eRows] = [parseCSV(DEMO_PLAYERS), parseCSV(DEMO_ENTRIES)]; demo = true; }
-    else [pRows, eRows, rRows] = await Promise.all([getCSV(PLAYERS_CSV_URL), getCSV(ENTRIES_CSV_URL),
-                                                    RESULTS_CSV_URL ? getCSV(RESULTS_CSV_URL) : Promise.resolve(null)]);
+    else [pRows, eRows, rRows, sRows] = await Promise.all([getCSV(PLAYERS_CSV_URL), getCSV(ENTRIES_CSV_URL),
+                                                    RESULTS_CSV_URL ? getCSV(RESULTS_CSV_URL) : Promise.resolve(null),
+                                                    SCHEDULE_CSV_URL ? getCSV(SCHEDULE_CSV_URL).catch(() => null) : Promise.resolve(null)]);
+    LIVE = sRows ? readLive(sRows) : new Map();
 
     const results = rRows ? readResults(rRows) : null;
     const { players, hasResults } = readPlayers(pRows, results);
-    const byName = new Map(players.map(p => [norm(p.name), p]));
+    const byName = new Map(players.flatMap(p => [[norm(p.name), p], [canon(p.name), p]]));
     const { entries, unknown, groupNums } = readEntries(eRows, byName);
     const pickCount = new Map();
     entries.forEach(e => e.picks.forEach(p => pickCount.set(p.name, (pickCount.get(p.name) || 0) + 1)));
 
-    renderBoard(entries, groupNums); renderPlayers(players, pickCount); renderBracket(byName); renderSchedule(byName); renderRules();
+    const { rounds } = buildBracket(byName);
+    renderBoard(entries, groupNums, rounds, byName); renderPlayers(players, pickCount); renderBracket(byName); renderSchedule(byName); renderRules();
     document.title = POOL_NAME;
     document.getElementById("updated").textContent =
       `${entries.length} entrants · ${players.length} players · updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` +
