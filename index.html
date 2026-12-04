@@ -477,6 +477,7 @@ function readEntries(rows, byName) {
       n180: picks.reduce((s, p) => s + p.n180, 0),
       n170: picks.reduce((s, p) => s + p.n170, 0),
       n9: picks.reduce((s, p) => s + (p.n9 || 0), 0),
+      wins: picks.reduce((s, p) => s + (p.wins || 0), 0),
       alive: picks.filter(p => p.cls !== "out").length,
     };
     e.tb = e.n180 + e.n170 + e.n9;
@@ -507,7 +508,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
   note.hidden = !picksHidden();
   note.textContent = "🔒 Picks are hidden until the tournament starts on Friday, December 11 at 2:00 PM ET.";
   document.getElementById("bHead").innerHTML =
-    `<th class="c sticky1">#</th><th class="sticky2">Entrant</th><th class="c">Alive</th><th class="c">Points</th><th class="c"><span class="nc">180s</span></th><th class="c"><span class="nc">170 COs</span></th><th class="c">9-Dart</th>` +
+    `<th class="c sticky1">#</th><th class="sticky2">Entrant</th><th class="c">Points</th><th class="c">Alive</th><th class="c">Wins</th><th class="c"><span class="nc">180s</span></th><th class="c"><span class="nc">170 COs</span></th><th class="c">9-Dart</th>` +
     groupNums.map(g => `<th>Group ${g}</th>`).join("");
   const key = e => Math.round(e.pts * 10) + "|" + e.alive + "|" + e.tb;
   entries.sort((a, b) => b.pts - a.pts || b.alive - a.alive || b.tb - a.tb || a.name.localeCompare(b.name));
@@ -525,17 +526,17 @@ function renderBoard(entries, groupNums, rounds, byName) {
     const row = document.createElement("tr");
     row.className = "entry" + (isOpen ? " open" : "");
     row.innerHTML = `<td class="rank sticky1">${rank}</td><td class="who sticky2">${esc(e.name)}</td>` +
-      `<td class="c">${e.alive}/${e.picks.length}</td><td class="c pts">${fmt(e.pts)}</td><td class="c">${e.n180}</td><td class="c">${e.n170}</td><td class="c">${e.n9}</td>${cells}`;
+      `<td class="c pts">${fmt(e.pts)}</td><td class="c">${e.alive}/${e.picks.length}</td><td class="c">${e.wins}</td><td class="c">${e.n180}</td><td class="c">${e.n170}</td><td class="c">${e.n9}</td>${cells}`;
     const det = document.createElement("tr");
     det.className = "det"; det.hidden = !isOpen;
-    det.innerHTML = `<td colspan="${7 + groupNums.length}"><div class="sticky-left">${nextPanel(e, groupNums, rounds, byName)}</div></td>`;
+    det.innerHTML = `<td colspan="${8 + groupNums.length}"><div class="sticky-left">${nextPanel(e, groupNums, rounds, byName)}</div></td>`;
     row.querySelector("td.who").onclick = () => {
       det.hidden = !det.hidden; row.classList.toggle("open", !det.hidden);
       det.hidden ? openEntrants.delete(e.name) : openEntrants.add(e.name);
     };
     tb.append(row, det);
   });
-  if (!entries.length) tb.innerHTML = `<tr><td colspan="${7 + groupNums.length}" class="who">No entries yet.</td></tr>`;
+  if (!entries.length) tb.innerHTML = `<tr><td colspan="${8 + groupNums.length}" class="who">No entries yet.</td></tr>`;
 }
 
 const openPlayers = new Set();
