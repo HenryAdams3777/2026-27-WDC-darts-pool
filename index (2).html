@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-27 World Darts Championship Pool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Colours and fonts from the official 2026/27 wallchart */
+  :root { --dark:#062d21; --mid:#18582d; --panel:#004833; --panel2:#0b3d2a; --yellow:#f4ec3b; --white:#ffffff; --pale:#e4f1e8;
+          --ink:#062d21; --line:#c9e2d1; --muted:#6d8a79; --win:#0a7d3e; --head:'Barlow Condensed',Impact,sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Figtree,system-ui,sans-serif; color:var(--white);
+         background:radial-gradient(ellipse 80% 60% at 50% 30%, var(--mid) 0%, #0d4127 45%, var(--dark) 100%) fixed var(--dark); min-height:100vh; }
+  .wrap { max-width:1280px; margin:0 auto; padding:26px 16px 64px; }
+  .hdr { text-align:center; background:var(--panel); border-bottom:3px solid var(--yellow); padding:16px 12px 18px; margin-bottom:6px; }
+  .hdr .k, .hdr .s { font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; font-size:20px; letter-spacing:.02em; }
+  .hdr h1 { margin:2px 0; font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow); font-size:clamp(34px,6vw,62px); line-height:1; letter-spacing:.01em; }
+  .sub { color:#b9d3c3; font-size:13px; }
+  #updated { text-align:center; margin-top:8px; }
+  h2 { font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow); font-size:22px; margin:0 0 8px; letter-spacing:.02em; }
+  .tabs { display:flex; gap:8px; margin:18px 0 14px; flex-wrap:wrap; justify-content:center; }
+  .tab, .stab { font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; letter-spacing:.04em;
+                background:var(--panel); color:var(--white); border:2px solid var(--yellow); padding:7px 16px; cursor:pointer; font-size:17px; }
+  .tab.on, .stab.on { background:var(--yellow); color:var(--dark); }
+  .stab { font-size:14px; padding:5px 12px; }
+  section { display:none; } section.on { display:block; }
+
+  /* Tables: wallchart style (yellow rank box, white name boxes, pale green score boxes) */
+  .scroll { overflow-x:auto; border:2px solid var(--yellow); background:var(--panel); }
+  table { width:100%; border-collapse:separate; border-spacing:0 3px; font-size:14px; }
+  th { font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; letter-spacing:.06em; font-size:14px;
+       color:var(--yellow); background:var(--panel); text-align:left; padding:8px 10px 5px; white-space:nowrap; }
+  td { padding:7px 10px; color:var(--ink); background:var(--pale); white-space:nowrap; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  td.c, th.c { text-align:center; }
+  .nc { text-transform:none; }
+  td.rank { background:var(--yellow); font-weight:800; text-align:center; width:44px; }
+  td.who { background:var(--white); font-weight:700; }
+  td.pts { font-weight:800; font-size:15px; }
+  td.pk { background:var(--white); font-size:13px; line-height:1.25; }
+  td.pk .v { display:block; font-size:11.5px; color:var(--muted); font-weight:600; }
+  .alive { color:var(--win); font-weight:700; }
+  .out { color:#97aa9f; } .out .nm { text-decoration:line-through; }
+  .champ { color:var(--ink); background:var(--yellow); padding:0 4px; font-weight:800; }
+  .sticky1 { position:sticky; left:0; z-index:1; width:44px; min-width:44px; max-width:44px; }
+  .sticky2 { position:sticky; left:44px; z-index:1; min-width:130px; box-shadow:4px 0 0 var(--panel); }
+  #players th { cursor:pointer; user-select:none; }
+  td.grp { background:var(--panel); color:var(--yellow); font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; font-size:16px; letter-spacing:.04em; padding-top:10px; }
+  .status-alive { color:var(--win); font-weight:600; } .status-out { color:#97aa9f; } .status-champ { color:var(--ink); font-weight:800; }
+  .note { margin-top:8px; }
+
+  .rules { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:14px; }
+  .box { background:var(--panel); border:2px solid var(--yellow); padding:14px 16px; font-size:14.5px; line-height:1.7; }
+  .box .row { display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,.14); }
+  .box .row:last-child { border-bottom:0; }
+  .box .row span:last-child { color:var(--yellow); font-weight:700; }
+  #msg { margin-top:12px; }
+  td.pk.hid { color:var(--win); font-weight:800; font-size:18px; text-align:center; }
+  .reveal { background:var(--yellow); color:var(--dark); font-weight:700; text-align:center; padding:9px 12px; margin-bottom:10px; }
+  .err { background:#fff6d6; color:#5a4300; border:2px solid var(--yellow); padding:12px 14px; font-size:14px; }
+
+  /* Bracket */
+  .bracket { display:flex; gap:14px; overflow-x:auto; padding:4px 2px 12px; }
+  .round { display:flex; flex-direction:column; min-width:215px; flex:1; }
+  .round h3 { margin:0 0 8px; font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow);
+              font-size:16px; letter-spacing:.05em; text-align:center; background:var(--panel); border:2px solid var(--yellow); padding:3px 0 1px; }
+  .round .slots { display:flex; flex-direction:column; justify-content:space-around; flex:1; gap:8px; }
+  .match { border:1.5px solid var(--yellow); background:var(--panel); font-size:13px; }
+  .match .tag { font-size:10.5px; color:#cfe3d6; padding:2px 6px; text-transform:uppercase; letter-spacing:.03em; }
+  .pl { display:flex; align-items:stretch; min-height:25px; white-space:nowrap; overflow:hidden; color:var(--ink); }
+  .pl + .pl { border-top:2px solid var(--panel); }
+  .pl .seed { width:26px; flex:none; background:var(--yellow); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; }
+  .pl .nm { flex:1; background:var(--white); padding:4px 8px; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  .pl.win .nm { color:var(--win); font-weight:800; }
+  .pl.lose .nm { color:#97aa9f; text-decoration:line-through; font-weight:500; }
+  .pl.tbd .nm { color:#97aa9f; font-style:italic; font-weight:500; }
+  .champbox .pl .nm { background:var(--yellow); }
+
+  /* Schedule: session-guide tiles */
+  .day { margin-bottom:18px; }
+  .day h3 { margin:0 0 8px; font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow); font-size:24px; letter-spacing:.03em; }
+  .sess { background:var(--panel); border-left:4px solid #3fae5a; padding:10px 14px; margin-bottom:8px; }
+  .sess.past { opacity:.55; }
+  .sess.next { border-left-color:var(--yellow); box-shadow:0 0 0 2px var(--yellow); }
+  .sess .top { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:14px; }
+  .sess .top b { font-family:var(--head); font-style:italic; font-weight:800; font-size:19px; color:var(--yellow); text-transform:uppercase; letter-spacing:.03em; }
+  .badge { font-family:var(--head); font-style:italic; font-weight:800; font-size:14px; color:var(--dark); background:var(--yellow); padding:1px 8px; margin-left:8px; }
+  .sess ul { list-style:none; margin:8px 0 0; padding:0; font-size:14px; }
+  .sess li { padding:5px 0; border-top:1px solid rgba(255,255,255,.12); display:flex; gap:10px; align-items:center; }
+  .sess li .mn { color:#b9d3c3; width:36px; flex:none; font-size:12px; }
+  .sess li .sd { color:var(--yellow); font-weight:700; }
+  .sess li .w { color:#7be29a; font-weight:700; }
+  .sess li .l { color:#8fa89a; text-decoration:line-through; }
+  .break { color:#b9d3c3; font-size:13px; margin:0 0 18px; padding:8px 12px; border:1px dashed #3fae5a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr"><div class="k">2026/27 Paddy Power</div><h1>World Darts Championship</h1><div class="s">Pool</div></div>
+  <div class="sub" id="updated">Loading…</div>
+  <div id="msg"></div>
+
+  <div class="tabs">
+    <button class="tab on" data-t="board">Leaderboard</button>
+    <button class="tab" data-t="players">Players</button>
+    <button class="tab" data-t="bracket">Bracket</button>
+    <button class="tab" data-t="schedule">Schedule</button>
+    <button class="tab" data-t="rules">Scoring</button>
+  </div>
+
+  <section id="board" class="on">
+    <div class="reveal" id="revealNote" hidden></div>
+    <div class="scroll"><table>
+      <thead><tr id="bHead"></tr></thead>
+      <tbody id="boardBody"></tbody>
+    </table></div>
+    <div class="sub note">Ties are broken by total 180s + 170 checkouts + nine-dart finishes by all 12 picks. Picks from Groups 8–12 score double points. Scroll sideways to see every pick.</div>
+  </section>
+
+  <section id="players">
+    <div class="scroll"><table>
+      <thead><tr id="pHead"></tr></thead>
+      <tbody id="playersBody"></tbody>
+    </table></div>
+    <div class="sub note">Click a column header to sort. "Picked" = how many entrants chose that player. Points include the double points for Groups 8–12.</div>
+  </section>
+
+  <section id="bracket">
+    <div class="tabs" id="qtabs" style="margin-top:0"></div>
+    <div id="bracketBody"></div>
+  </section>
+
+  <section id="schedule">
+    <div class="sub" style="margin-bottom:12px">All times Eastern (ET). Round 1 order of play is confirmed; later-round matchups are set by the PDC each day.</div>
+    <div id="scheduleBody"></div>
+  </section>
+
+  <section id="rules">
+    <div class="rules" id="rulesBox"></div>
+  </section>
+</div>
+
+<script>
+/* =====================================================================
+   SETTINGS
+   ===================================================================== */
+
+const POOL_NAME = "2026-27 World Darts Championship Pool";
+
+// Your Google Sheet's "Publish to web" ID (already filled in).
+const PUBLISHED_ID = "2PACX-1vRZiAzMuajy15LTE9Fo9xJr_xGAjKmr7fg3N_uupk6J0tZaTQEIeE4DXKvH70-O28r-gPtKS5Wkrzow";
+const PLAYERS_GID = "483939910";   // the "Groups" tab (already filled in)
+const ENTRIES_GID = "919036864";            // ← paste the gid number of your "Entries" tab here
+const RESULTS_GID = "502253779";            // ← paste the gid number of your "Results" tab here
+
+// Points for each stage reached and for each bonus.
+const ROUND_POINTS = [
+  { stage: "Reach Round 2",        pts: 1  },
+  { stage: "Reach Round 3",        pts: 2  },
+  { stage: "Reach Round 4",        pts: 4  },
+  { stage: "Reach Quarter-Finals", pts: 8  },
+  { stage: "Reach Semi-Finals",    pts: 12 },
+  { stage: "Reach Final",          pts: 18 },
+  { stage: "Win Final",            pts: 24 },
+];
+const PTS_180 = 0.1, PTS_170 = 3, PTS_9DART = 10;
+const DOUBLE_GROUPS = [8, 9, 10, 11, 12];   // picks from these groups score double points
+const REFRESH_MINUTES = 2;
+
+// Entrants' picks stay hidden until the first darts are thrown: Fri 11 Dec 2026, 2:00 PM ET (19:00 UTC).
+const REVEAL_PICKS_AT = new Date("2026-12-11T19:00:00Z");
+const picksHidden = () => Date.now() < REVEAL_PICKS_AT.getTime();
+
+/* ===================== no need to edit below here ===================== */
+
+const pubCsv = gid => `https://docs.google.com/spreadsheets/d/e/${PUBLISHED_ID}/pub?gid=${gid}&single=true&output=csv`;
+const PLAYERS_CSV_URL = PLAYERS_GID ? pubCsv(PLAYERS_GID) : "";
+const ENTRIES_CSV_URL = ENTRIES_GID ? pubCsv(ENTRIES_GID) : "";
+const RESULTS_CSV_URL = RESULTS_GID ? pubCsv(RESULTS_GID) : "";
+
+const ROUND_NAMES = ["Round 1","Round 2","Round 3","Round 4","Quarter-Final","Semi-Final","Final","Champion"];
+const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’‘]/g,"'").toLowerCase().replace(/\s+/g," ").trim();
+const num = v => { const x = parseFloat(String(v ?? "").replace(/[^0-9.\-]/g,"")); return isNaN(x) ? 0 : x; };
+const fmt = x => (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, "");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+const flagImg = () => "";
+
+/* Official draw (wallchart order). Each line: match number, player A, player B.
+   Consecutive matches feed the next round; the first two quarters form the top half. */
+const QUARTERS = ["Littler", "Humphries", "van Veen", "Price"];
+const DRAW = [
+ [3,"Luke Littler","Christian Kist"],[9,"Maik Kuivenhoven","Adam Sevada"],[1,"Joe Cullen","Tommy Morris"],[5,"Scott Williams","Jeffrey de Zwaan"],
+ [16,"Chris Dobey","Cor Dekker"],[13,"Ian White","Kam Weng Cheng"],[35,"Kevin Doets","Dawid Herberg"],[14,"Connor Scutt","Carl Wilson"],
+ [11,"James Wade","Beau Greaves"],[12,"Gabriel Clemens","Mal Cuming"],[6,"Cameron Menzies","Jack Drayton"],[4,"Jeffrey de Graaf","David Fidler"],
+ [63,"Nathan Aspinall","Jimmy van Schie"],[7,"Callan Rydz","Kaya Baysal"],[22,"Rob Cross","Derek Coulson"],[62,"Ricardo Pietreczko","Daniel Klose"],
+ [39,"Luke Humphries","Owen Bates"],[45,"Bradley Brooks","Paul Krohne"],[56,"William O'Connor","Lihao Wen"],[42,"Ritchie Edhouse","Darius Labanauskas"],
+ [36,"Josh Rock","Adam Gawlas"],[30,"James Hurrell","Charlie Manby"],[46,"Jermaine Wattimena","Jesus Salate"],[48,"Ricky Evans","Darryl Pilgrim"],
+ [31,"Jonny Clayton","Joe Hunt"],[29,"Cristo Reyes","Archie Self"],[15,"Andrew Gilding","Lok Yin Lee"],[21,"Kim Huybrechts","Haruki Muramatsu"],
+ [52,"Martin Schindler","Mario Vandenbogaerde"],[37,"Karel Sedlacek","David Munyua"],[59,"Krzysztof Ratajski","Jim Long"],[33,"Sebastian Bialecki","Christian Perez"],
+ [19,"Gian van Veen","Fred Krueger"],[51,"Peter Wright","Henry Coates"],[26,"Daryl Gurney","Andras Borbely"],[41,"Mensur Suljovic","Stef Kosters"],
+ [60,"Danny Noppert","Brayden Hall"],[25,"Justin Hood","Daniel Larsson"],[20,"Gary Anderson","Jurjen van der Velde"],[24,"Michael Smith","Brody Klinge"],
+ [23,"Ross Smith","Rusty-Jake Rodriguez"],[34,"Rob Owen","David Cameron"],[10,"Niels Zonneveld","Gary Mawson"],[17,"Madars Razma","Paolo Nebrida"],
+ [44,"Stephen Bunting","Motomu Sakai"],[18,"Lukas Wenig","Vicky Pruim"],[43,"Dirk van Duijvenbode","Rudie van Staden"],[38,"Raymond van Barneveld","Gemma Hayter"],
+ [47,"Gerwyn Price","Raymond Smith"],[27,"Alan Soutar","Alexander Merkx"],[40,"Niko Springer","Tom Bissell"],[49,"Brendan Dolan","Ryuta Arihara"],
+ [28,"Ryan Searle","Tom Sykes"],[53,"Mickey Mansell","Cam Crabtree"],[64,"Luke Woodhouse","Ben Robb"],[57,"Richard Veenstra","Man Lok Leung"],
+ [55,"Michael van Gerwen","Jose Marques"],[54,"Keane Barry","Fallon Sherrock"],[50,"Ryan Joyce","Leon Weber"],[61,"Mike De Decker","Nitin Kumar"],
+ [8,"Wessel Nijman","Jamai van den Herik"],[2,"Max Hopp","Greg Ritchie"],[32,"Damon Heta","Anton Ostlund"],[58,"Dave Chisnall","Lisa Ashton"],
+];
+
+/* Session guide (official wallchart). Times are Eastern: afternoon 7:30 AM, evening 2:00 PM; SF 2:30 PM; Final 3:00 PM.
+   [session, date (yyyy-mm-dd), ET hour, ET minute, label, first R1 match, last R1 match] */
+const SESSIONS = [
+ [1,"2026-12-11",14,0,"Round 1",1,4],[2,"2026-12-12",7,30,"Round 1",5,8],[3,"2026-12-12",14,0,"Round 1",9,12],
+ [4,"2026-12-13",7,30,"Round 1",13,16],[5,"2026-12-13",14,0,"Round 1",17,20],[6,"2026-12-14",14,0,"Round 1",21,24],
+ [7,"2026-12-15",7,30,"Round 1",25,28],[8,"2026-12-15",14,0,"Round 1",29,32],[9,"2026-12-16",7,30,"Round 1",33,36],
+ [10,"2026-12-16",14,0,"Round 1",37,40],[11,"2026-12-17",7,30,"Round 1",41,44],[12,"2026-12-17",14,0,"Round 1",45,48],
+ [13,"2026-12-18",7,30,"Round 1",49,52],[14,"2026-12-18",14,0,"Round 1",53,56],[15,"2026-12-19",7,30,"Round 1",57,60],
+ [16,"2026-12-19",14,0,"Round 1",61,64],
+ [17,"2026-12-20",7,30,"Round 2 · 4 matches"],[18,"2026-12-20",14,0,"Round 2 · 4 matches"],
+ [19,"2026-12-21",7,30,"Round 2 · 4 matches"],[20,"2026-12-21",14,0,"Round 2 · 4 matches"],
+ [21,"2026-12-22",7,30,"Round 2 · 4 matches"],[22,"2026-12-22",14,0,"Round 2 · 4 matches"],
+ [23,"2026-12-23",7,30,"Round 2 · 4 matches"],[24,"2026-12-23",14,0,"Round 2 · 4 matches"],
+ [25,"2026-12-27",7,30,"Round 3 · 3 matches"],[26,"2026-12-27",14,0,"Round 3 · 3 matches"],
+ [27,"2026-12-28",7,30,"Round 3 · 3 matches"],[28,"2026-12-28",14,0,"Round 3 · 3 matches"],
+ [29,"2026-12-29",7,30,"Round 3 · 3 matches"],[30,"2026-12-29",14,0,"Round 3 + Round 4 · 3 matches"],
+ [31,"2026-12-30",7,30,"Round 4 · 3 matches"],[32,"2026-12-30",14,0,"Round 4 · 3 matches"],
+ [33,"2027-01-01",7,30,"Quarter-Finals · 2 matches"],[34,"2027-01-01",14,0,"Quarter-Finals · 2 matches"],
+ [35,"2027-01-02",14,30,"Semi-Finals · 2 matches"],[36,"2027-01-03",15,0,"Final"],
+];
+const FORMAT = { "Round 1":"Best of 5 sets", "Round 2":"Best of 5 sets", "Round 3":"Best of 7 sets", "Round 4":"Best of 7 sets",
+                 "Quarter-Finals":"Best of 9 sets", "Semi-Finals":"Best of 11 sets", "Final":"Best of 13 sets" };
+
+function parseCSV(text) {
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i+1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
+    else if (c !== "\r") f += c;
+  }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+
+function col(header, ...names) {
+  const h = header.map(norm);
+  for (const n of names) { const i = h.indexOf(norm(n)); if (i >= 0) return i; }
+  return -1;
+}
+
+// Results tab: one row per player with Wins, Out, 180s, 170s, 9 Darters (any order).
+function readResults(rows) {
+  const hi = rows.findIndex(r => r.some(c => norm(c) === "wins"));
+  if (hi < 0) throw new Error('Results tab: could not find a header row with a "Wins" column.');
+  const H = rows[hi];
+  let pc = col(H, "player", "name", "players");
+  if (pc < 0) pc = 0;
+  const c = { wins: col(H, "wins", "matches won"), out: col(H, "out", "eliminated"),
+              t180: col(H, "180s", "180"), t170: col(H, "170s", "170 cos", "170 checkouts", "170"),
+              nine: col(H, "9 darters", "9-darters", "9 dart", "9-dart", "nine darters") };
+  const map = new Map();
+  for (const r of rows.slice(hi + 1)) {
+    const name = (r[pc] ?? "").trim();
+    if (!name) continue;
+    map.set(norm(name), {
+      name, wins: c.wins >= 0 ? num(r[c.wins]) : 0, outCell: c.out >= 0 ? norm(r[c.out]) : "",
+      n180: c.t180 >= 0 ? num(r[c.t180]) : 0, n170: c.t170 >= 0 ? num(r[c.t170]) : 0, n9: c.nine >= 0 ? num(r[c.nine]) : 0,
+    });
+  }
+  return map;
+}
+
+function readPlayers(rows, results) {
+  const hi = rows.findIndex(r => r.some(c => norm(c) === "player"));
+  if (hi < 0) throw new Error('Players tab: could not find a header row with a "Player" column.');
+  const H = rows[hi];
+  const c = {
+    num: col(H, "#"), grp: col(H, "group"), player: col(H, "player"), seed: col(H, "bracket seed", "seed"),
+    odds: col(H, "odds"), wins: col(H, "wins", "matches won"), out: col(H, "out", "eliminated"),
+    t180: col(H, "180s", "180s thrown", "tournament 180s"), t170: col(H, "170s", "170 cos", "170 checkouts", "170"),
+    nine: col(H, "9 darters", "9-darters", "nine darters", "9 dart finishes"),
+  };
+  const players = []; let group = "";
+  for (const r of rows.slice(hi + 1)) {
+    const first = (r[c.num] ?? r[0] ?? "").trim();
+    if (/^group\s*\d+/i.test(first) && !(r[c.player] || "").trim()) { group = first.replace(/\s+/g, " "); continue; }
+    const name = (r[c.player] ?? "").trim();
+    if (!name) continue;
+    if (c.grp >= 0 && /^\d+$/.test((r[c.grp] ?? "").trim())) group = "Group " + r[c.grp].trim();
+    const res = results ? results.get(norm(name)) : null;
+    const rawWins = res ? res.wins : (c.wins >= 0 ? num(r[c.wins]) : 0);
+    const wins = Math.min(Math.max(Math.round(rawWins), 0), 7);
+    const outCell = res ? res.outCell : (c.out >= 0 ? norm(r[c.out]) : "");
+    const out = wins < 7 && ["y","yes","x","true","out","1"].includes(outCell);
+    const p = {
+      name, group, seed: c.seed >= 0 ? (r[c.seed] ?? "").trim() : "", odds: c.odds >= 0 ? (r[c.odds] ?? "") : "",
+      wins, out,
+      n180: res ? res.n180 : (c.t180 >= 0 ? num(r[c.t180]) : 0),
+      n170: res ? res.n170 : (c.t170 >= 0 ? num(r[c.t170]) : 0),
+      n9:   res ? res.n9   : (c.nine >= 0 ? num(r[c.nine]) : 0),
+    };
+    p.roundPts = ROUND_POINTS.slice(0, wins).reduce((s, x) => s + x.pts, 0);
+    p.gnum = parseInt((group.match(/\d+/) || [0])[0], 10);
+    p.mult = DOUBLE_GROUPS.includes(p.gnum) ? 2 : 1;
+    p.basePts = p.roundPts + p.n180 * PTS_180 + p.n170 * PTS_170 + p.n9 * PTS_9DART;
+    p.pts = p.basePts * p.mult;
+    p.status = wins === 7 ? "Champion" : out ? "Out – " + ROUND_NAMES[wins] : "Alive – " + ROUND_NAMES[wins];
+    p.cls = wins === 7 ? "champ" : out ? "out" : "alive";
+    players.push(p);
+  }
+  return { players, hasResults: !!results || c.wins >= 0 };
+}
+
+function readEntries(rows, byName) {
+  const hi = rows.findIndex(r => r.some(c => ["entry name","name","entrant","your name"].includes(norm(c))));
+  if (hi < 0) throw new Error('Entries tab: could not find a header row with a "Name" column.');
+  const H = rows[hi], nc = col(H, "entry name", "name", "entrant", "your name");
+  const pickCols = H.map((h, i) => i).filter(i => i !== nc && /^group\s*\d+/i.test(String(H[i]).trim()));
+  const unknown = new Set();
+  const latest = new Map();   // if someone submits twice, keep only their latest entry
+  rows.slice(hi + 1).filter(r => (r[nc] ?? "").trim()).forEach(r => latest.set(norm(r[nc]), r));
+  const entries = [...latest.values()].map(r => {
+    const byGroup = {};
+    const picks = pickCols.map(i => {
+      const n = (r[i] ?? "").split(" — ")[0].trim();
+      if (!n) return null;
+      const p = byName.get(norm(n));
+      if (!p) unknown.add(n);
+      const pick = p || { name: n, pts: 0, n180: 0, n170: 0, cls: "out", status: "Not found in Players tab" };
+      byGroup[parseInt(String(H[i]).match(/\d+/)[0], 10)] = pick;
+      return pick;
+    }).filter(Boolean);
+    const e = {
+      name: r[nc].trim(), picks, byGroup,
+      pts: picks.reduce((s, p) => s + p.pts, 0),
+      n180: picks.reduce((s, p) => s + p.n180, 0),
+      n170: picks.reduce((s, p) => s + p.n170, 0),
+      n9: picks.reduce((s, p) => s + (p.n9 || 0), 0),
+      alive: picks.filter(p => p.cls !== "out").length,
+    };
+    e.tb = e.n180 + e.n170 + e.n9;
+    return e;
+  });
+  const groupNums = [...new Set(pickCols.map(i => parseInt(String(H[i]).match(/\d+/)[0], 10)))].sort((a, b) => a - b);
+  return { entries, unknown: [...unknown], groupNums };
+}
+
+function renderBoard(entries, groupNums) {
+  const note = document.getElementById("revealNote");
+  note.hidden = !picksHidden();
+  note.textContent = "🔒 Picks are hidden until the tournament starts on Friday, December 11 at 2:00 PM ET.";
+  document.getElementById("bHead").innerHTML =
+    `<th class="c sticky1">#</th><th class="sticky2">Entrant</th><th class="c">Alive</th><th class="c">Points</th><th class="c"><span class="nc">180s</span></th><th class="c"><span class="nc">170 COs</span></th><th class="c">9-Dart</th>` +
+    groupNums.map(g => `<th>Group ${g}</th>`).join("");
+  const key = e => Math.round(e.pts * 10) + "|" + e.tb;
+  entries.sort((a, b) => b.pts - a.pts || b.tb - a.tb || a.name.localeCompare(b.name));
+  const tb = document.getElementById("boardBody"); tb.innerHTML = "";
+  let rank = 0, prev = null;
+  entries.forEach((e, i) => {
+    if (key(e) !== prev) { rank = i + 1; prev = key(e); }
+    const cells = groupNums.map(g => {
+      if (picksHidden()) return `<td class="pk hid">${e.byGroup[g] ? "✓" : ""}</td>`;
+      const p = e.byGroup[g];
+      if (!p) return `<td class="pk"></td>`;
+      return `<td class="pk" title="${esc(p.status)}"><span class="${p.cls}"><span class="nm">${esc(p.name)}</span></span><span class="v">${fmt(p.pts)} pts</span></td>`;
+    }).join("");
+    tb.insertAdjacentHTML("beforeend", `<tr><td class="rank sticky1">${rank}</td><td class="who sticky2">${esc(e.name)}</td>` +
+      `<td class="c">${e.alive}/${e.picks.length}</td><td class="c pts">${fmt(e.pts)}</td><td class="c">${e.n180}</td><td class="c">${e.n170}</td><td class="c">${e.n9}</td>${cells}</tr>`);
+  });
+  if (!entries.length) tb.innerHTML = `<tr><td colspan="${7 + groupNums.length}" class="who">No entries yet.</td></tr>`;
+}
+
+let playerSort = { key: "order", dir: 1 };
+function renderPlayers(players, pickCount) {
+  const cols = [
+    ["name","Player"],["odds","Odds","c"],["status","Status"],["n180","180s","c"],["n170","170 COs","c"],
+    ["n9","9-Dart","c"],["picked","Picked","c"],["pts","Points","c"],
+  ];
+  const head = document.getElementById("pHead");
+  head.innerHTML = cols.map(([k, l, n]) => `<th class="${n || ""}" data-k="${k}">${["180s", "170 COs"].includes(l) ? `<span class="nc">${l}</span>` : l}</th>`).join("");
+  head.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    playerSort = { key: k, dir: playerSort.key === k ? -playerSort.dir : (["pts","n180","n170","n9","picked"].includes(k) ? -1 : 1) };
+    renderPlayers(players, pickCount);
+  });
+  const list = players.map((p, i) => ({ ...p, order: i, picked: pickCount.get(p.name) || 0 }));
+  const { key, dir } = playerSort;
+  list.sort((a, b) => {
+    const x = a[key], y = b[key];
+    const nx = parseFloat(String(x).replace(/[^0-9.\-]/g, "")), ny = parseFloat(String(y).replace(/[^0-9.\-]/g, ""));
+    if (!isNaN(nx) && !isNaN(ny)) return (nx - ny) * dir;
+    return String(x).localeCompare(String(y)) * dir;
+  });
+  const tb = document.getElementById("playersBody"); tb.innerHTML = "";
+  let lastGroup = null;
+  for (const p of list) {
+    if (key === "order" && p.group !== lastGroup) {
+      tb.insertAdjacentHTML("beforeend", `<tr><td colspan="${cols.length}" class="grp">${esc(p.group || "Players")}${p.mult === 2 ? " · double points" : ""}</td></tr>`);
+      lastGroup = p.group;
+    }
+    const sc = p.cls === "champ" ? "status-champ" : p.cls === "out" ? "status-out" : "status-alive";
+    const odds = p.odds ? (String(p.odds).trim().startsWith("+") ? p.odds : "+" + p.odds) : "";
+    tb.insertAdjacentHTML("beforeend", `<tr>
+      <td class="who">${esc(p.name)}</td><td class="c">${esc(odds)}</td>
+      <td class="${sc}">${esc(p.status)}</td><td class="c">${p.n180}</td><td class="c">${p.n170}</td><td class="c">${p.n9}</td>
+      <td class="c">${picksHidden() ? "–" : p.picked}</td><td class="c pts">${fmt(p.pts)}</td></tr>`);
+  }
+}
+
+/* ---------- Bracket ---------- */
+// Builds every round from the draw. A player has reached level L if their Wins >= L.
+function buildBracket(byName) {
+  const wins = n => (byName.get(norm(n)) || {}).wins || 0;
+  const seed = n => (byName.get(norm(n)) || {}).seed || "";
+  const rounds = [];
+  let entrants = DRAW.flatMap(([m, a, b]) => [a, b]);             // 128 names in draw order
+  for (let level = 1; level <= 7; level++) {
+    const matches = [];
+    for (let i = 0; i < entrants.length; i += 2) {
+      const a = entrants[i], b = entrants[i + 1];
+      const winner = [a, b].find(p => p && wins(p) >= level) || null;
+      const loserDone = winner && [a, b].every(Boolean);
+      matches.push({ a, b, winner, decided: !!loserDone, m: level === 1 ? DRAW[i / 2][0] : null });
+    }
+    rounds.push(matches);
+    entrants = matches.map(x => x.winner);
+  }
+  return { rounds, seed };
+}
+
+function playerRow(name, match, seed, isChamp) {
+  if (!name) return `<div class="pl tbd"><span class="seed"></span><span class="nm">TBD</span></div>`;
+  const cls = match.winner ? (match.winner === name ? "win" : (match.decided ? "lose" : "")) : "";
+  return `<div class="pl ${cls}"><span class="seed">${esc(seed(name))}</span><span class="nm">${esc(name)}</span></div>`;
+}
+
+function matchBox(match, seed, extraClass = "") {
+  const tag = match.m ? `<div class="tag">M${match.m} · ${r1Date(match.m)}</div>` : "";
+  return `<div class="match ${extraClass}">${tag}${playerRow(match.a, match, seed)}${playerRow(match.b, match, seed)}</div>`;
+}
+
+let bracketView = 0;
+function renderBracket(byName) {
+  const { rounds, seed } = buildBracket(byName);
+  const views = [...QUARTERS.map(q => q + " quadrant"), "Semi-Finals & Final"];
+  document.getElementById("qtabs").innerHTML = views.map((v, i) =>
+    `<button class="stab ${i === bracketView ? "on" : ""}" data-v="${i}">${v}</button>`).join("");
+  document.querySelectorAll("#qtabs .stab").forEach(b => b.onclick = () => { bracketView = +b.dataset.v; renderBracket(byName); });
+
+  const names = ["Round 1","Round 2","Round 3","Round 4","Quarter-Final","Semi-Final","Final"];
+  let html = "";
+  if (bracketView < 4) {
+    const q = bracketView, cols = [];
+    for (let r = 0; r < 5; r++) {
+      const per = 16 >> r;                          // matches per quadrant in this round
+      const slice = rounds[r].slice(q * per, (q + 1) * per);
+      cols.push(`<div class="round"><h3>${names[r]}</h3><div class="slots">${slice.map(m => matchBox(m, seed)).join("")}</div></div>`);
+    }
+    html = `<div class="bracket">${cols.join("")}</div>`;
+  } else {
+    const qf = rounds[4], sf = rounds[5], fin = rounds[6][0];
+    const champ = fin.winner;
+    html = `<div class="bracket">
+      <div class="round"><h3>Quarter-Finals</h3><div class="slots">${qf.map(m => matchBox(m, seed)).join("")}</div></div>
+      <div class="round"><h3>Semi-Finals</h3><div class="slots">${sf.map(m => matchBox(m, seed)).join("")}</div></div>
+      <div class="round"><h3>Final</h3><div class="slots">${matchBox(fin, seed)}</div></div>
+      <div class="round"><h3>Champion</h3><div class="slots"><div class="match champbox">${champ
+        ? `<div class="pl win"><span class="seed">${esc(seed(champ))}</span><span class="nm">${esc(champ)}</span></div>`
+        : `<div class="pl tbd"><span class="seed"></span><span class="nm">TBD</span></div>`}</div></div></div>
+    </div>`;
+  }
+  document.getElementById("bracketBody").innerHTML = html;
+}
+
+/* ---------- Schedule ---------- */
+const etDate = (d, h, mi) => { const [y, mo, da] = d.split("-").map(Number); return new Date(Date.UTC(y, mo - 1, da, h + 5, mi)); }; // ET = UTC-5 in Dec/Jan
+const dayLabel = d => { const [y, mo, da] = d.split("-").map(Number); return new Date(Date.UTC(y, mo - 1, da, 12)).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }); };
+const timeLabel = (h, mi) => `${((h + 11) % 12) + 1}:${String(mi).padStart(2, "0")} ${h < 12 ? "AM" : "PM"} ET`;
+function r1Date(m) {
+  const s = SESSIONS.find(x => x[5] && m >= x[5] && m <= x[6]);
+  if (!s) return "";
+  const [y, mo, da] = s[1].split("-").map(Number);
+  const d = new Date(Date.UTC(y, mo - 1, da, 12)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  return `${d} · ${timeLabel(s[2], s[3])}`;
+}
+
+function renderSchedule(byName) {
+  const now = new Date();
+  const nextIdx = SESSIONS.findIndex(s => etDate(s[1], s[2], s[3]).getTime() + 5 * 3600e3 > now.getTime());
+  const wins = n => (byName.get(norm(n)) || {}).wins || 0;
+  const seed = n => (byName.get(norm(n)) || {}).seed || "";
+  const byMatch = new Map(DRAW.map(([m, a, b]) => [m, [a, b]]));
+  let html = "", lastDay = null, lastRound = null;
+  SESSIONS.forEach((s, i) => {
+    const [sn, d, h, mi, label, m1, m2] = s;
+    const round = label.split(" · ")[0].replace(" + Round 4", "");
+    if (round !== lastRound) {
+      if (lastRound === "Round 2") html += `<div class="break">Christmas break · 24–26 December</div>`;
+      lastRound = round;
+    }
+    if (d !== lastDay) { if (lastDay) html += `</div>`; html += `<div class="day"><h3>${dayLabel(d)}</h3>`; lastDay = d; }
+    const past = nextIdx === -1 || i < nextIdx;
+    let list = "";
+    if (m1) {
+      list = "<ul>" + Array.from({ length: m2 - m1 + 1 }, (_, k) => m1 + k).map(m => {
+        const [a, b] = byMatch.get(m);
+        const st = n => wins(n) >= 1 ? "w" : (wins(a) >= 1 || wins(b) >= 1) ? "l" : "";
+        const pn = n => `<span class="${st(n)}">${seed(n) ? `<span class="sd">(${esc(seed(n))})</span> ` : ""}${esc(n)}</span>`;
+        return `<li><span class="mn">M${m}</span>${pn(a)}<span class="sub">vs</span>${pn(b)}</li>`;
+      }).join("") + "</ul>";
+    }
+    const fmtTxt = FORMAT[round] || "";
+    html += `<div class="sess ${past ? "past" : ""} ${i === nextIdx ? "next" : ""}">
+      <div class="top"><span><b>${timeLabel(h, mi)}</b> · ${esc(label)}${i === nextIdx ? '<span class="badge">NEXT</span>' : ""}</span>
+      <span class="sub">Session ${sn}${fmtTxt ? " · " + fmtTxt : ""}</span></div>${list}</div>`;
+  });
+  html += `</div>`;
+  document.getElementById("scheduleBody").innerHTML = html;
+}
+
+function renderRules() {
+  const rounds = ROUND_POINTS.map(r => `<div class="row"><span>${r.stage}</span><span>+${r.pts}</span></div>`).join("");
+  document.getElementById("rulesBox").innerHTML =
+    `<div class="box"><h2>Progress points</h2>${rounds}</div>
+     <div class="box"><h2>Bonus points</h2>
+       <div class="row"><span>Each 180</span><span>${PTS_180}</span></div>
+       <div class="row"><span>Each 170 checkout</span><span>${PTS_170}</span></div>
+       <div class="row"><span>Each nine-dart finish</span><span>${PTS_9DART}</span></div></div>
+     <div class="box"><h2>Double points: Groups ${DOUBLE_GROUPS[0]}–${DOUBLE_GROUPS[DOUBLE_GROUPS.length - 1]}</h2>Every point scored by your picks from Groups ${DOUBLE_GROUPS[0]}–${DOUBLE_GROUPS[DOUBLE_GROUPS.length - 1]} counts double: progress points, 180s, 170 checkouts and nine-dart finishes.</div>
+     <div class="box"><h2>Tiebreaker</h2>If entrants are tied on points, the tie is broken by the combined number of 180s, 170 checkouts and nine-dart finishes hit by all 12 of their picks (higher wins). Actual counts are used, not doubled.</div>`;
+}
+
+async function getCSV(url) {
+  const res = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" });
+  if (!res.ok) throw new Error(`Couldn't load the sheet (HTTP ${res.status}). Check the sheet is published to the web (File → Share → Publish to web → Entire Document).`);
+  return parseCSV(await res.text());
+}
+
+async function load() {
+  const msg = document.getElementById("msg");
+  try {
+    let pRows, eRows, rRows = null, demo = false;
+    if (!PLAYERS_CSV_URL || !ENTRIES_CSV_URL) { [pRows, eRows] = [parseCSV(DEMO_PLAYERS), parseCSV(DEMO_ENTRIES)]; demo = true; }
+    else [pRows, eRows, rRows] = await Promise.all([getCSV(PLAYERS_CSV_URL), getCSV(ENTRIES_CSV_URL),
+                                                    RESULTS_CSV_URL ? getCSV(RESULTS_CSV_URL) : Promise.resolve(null)]);
+
+    const results = rRows ? readResults(rRows) : null;
+    const { players, hasResults } = readPlayers(pRows, results);
+    const byName = new Map(players.map(p => [norm(p.name), p]));
+    const { entries, unknown, groupNums } = readEntries(eRows, byName);
+    const pickCount = new Map();
+    entries.forEach(e => e.picks.forEach(p => pickCount.set(p.name, (pickCount.get(p.name) || 0) + 1)));
+
+    renderBoard(entries, groupNums); renderPlayers(players, pickCount); renderBracket(byName); renderSchedule(byName); renderRules();
+    document.title = POOL_NAME;
+    document.getElementById("updated").textContent =
+      `${entries.length} entrants · ${players.length} players · updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` +
+      (demo ? " · DEMO DATA (add your Entries gid in the settings)" : "");
+    const notes = [];
+    if (!hasResults) notes.push('No results yet: add your Results tab number (RESULTS_GID) in the settings to start scoring.');
+    if (results) {
+      const missing = [...results.values()].filter(x => !byName.has(norm(x.name))).map(x => x.name);
+      if (missing.length) notes.push("These names on the Results tab don't match any player on the Groups tab: " + missing.map(esc).join(", "));
+    }
+    if (unknown.length) notes.push("These picks don't match any name in the Groups tab: " + unknown.map(esc).join(", "));
+    msg.innerHTML = notes.length ? `<div class="err">${notes.join("<br>")}</div>` : "";
+  } catch (err) {
+    msg.innerHTML = `<div class="err">${esc(err.message)}</div>`;
+  }
+}
+
+document.querySelectorAll(".tabs > .tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs > .tab, section").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); document.getElementById(b.dataset.t).classList.add("on");
+});
+
+/* Demo data (last year's results for a few players), used only until ENTRIES_GID is filled in */
+const DEMO_PLAYERS = `Group,#,Player,Bracket Seed,Odds,Wins,Out,180s,170s,9 Darters
+,Group 1,,,,,,,,
+1,1,Luke Littler,1,110,7,,73,2,0
+1,2,Luke Humphries,4,550,4,Y,37,1,0
+1,3,Gerwyn Price,3,750,1,Y,9,0,0
+1,4,Gian van Veen,2,1400,6,Y,57,3,0
+,Group 8,,,,,,,,
+8,5,Gary Anderson,18,4000,5,Y,59,0,0
+8,6,Ryan Searle,14,10000,5,Y,22,0,0
+8,7,Justin Hood,,30000,4,Y,38,0,0
+8,8,Jonny Clayton,5,3500,4,Y,28,0,0
+`;
+const DEMO_ENTRIES = `Timestamp,Name,Group 1,Group 8 (2x points)
+12/5/2026 10:00:00,Alice,Luke Littler,Justin Hood
+12/5/2026 10:05:00,Bob,Gian van Veen,Gary Anderson
+12/5/2026 10:07:00,Carol,Luke Humphries,Ryan Searle
+12/5/2026 10:09:00,Dave,Gerwyn Price,Jonny Clayton
+`;
+
+load();
+setInterval(load, REFRESH_MINUTES * 60 * 1000);
+</script>
+</body>
+</html>
