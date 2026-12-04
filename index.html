@@ -91,17 +91,20 @@
   /* Bracket */
   .bracket { display:flex; gap:14px; overflow-x:auto; padding:4px 2px 12px; }
   .round { display:flex; flex-direction:column; min-width:215px; flex:1; }
+  /* Match boxes: wallchart style (teal tag bar, yellow seed, white name, pale sets box) */
+  :root { --bk-line:#36b27a; --bk-tag:#0b6959; --bk-div:#9dc5be; --bk-set:#e4f1e8; --bk-setnum:#80a494; }
   .round h3 { margin:0 0 8px; font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow);
-              font-size:16px; letter-spacing:.05em; text-align:center; background:var(--panel); border:2px solid var(--yellow); padding:3px 0 1px; }
-  .round .slots { display:flex; flex-direction:column; justify-content:space-around; flex:1; gap:8px; }
-  .match { border:1.5px solid var(--yellow); background:var(--panel); font-size:13px; }
-  .match .tag { font-size:10.5px; color:#cfe3d6; padding:2px 6px; text-transform:uppercase; letter-spacing:.03em; }
-  .pl { display:flex; align-items:stretch; min-height:25px; white-space:nowrap; overflow:hidden; color:var(--ink); }
-  .pl + .pl { border-top:2px solid var(--panel); }
-  .pl .seed { width:26px; flex:none; background:var(--yellow); font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; }
-  .pl .nm { flex:1; background:var(--white); padding:4px 8px; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
-  .pl.win .nm { color:var(--win); font-weight:800; }
-  .pl.lose .nm { color:#97aa9f; text-decoration:line-through; font-weight:500; }
+              font-size:16px; letter-spacing:.05em; text-align:center; background:var(--bk-tag); border:2px solid var(--bk-line); padding:3px 0 1px; }
+  .round .slots { display:flex; flex-direction:column; justify-content:space-around; flex:1; gap:10px; }
+  .match { border:2px solid var(--bk-line); background:var(--bk-tag); font-size:14px; }
+  .match .tag { display:flex; justify-content:space-between; gap:8px; font-size:10.5px; font-weight:800; color:#d8ecdf; padding:1px 7px 2px;
+                text-transform:uppercase; letter-spacing:.03em; line-height:1.4; }
+  .match .tag .mn { color:var(--yellow); }
+  .pl { display:flex; align-items:stretch; min-height:27px; white-space:nowrap; overflow:hidden; color:var(--ink); }
+  .pl + .pl { border-top:2px solid var(--bk-div); }
+  .pl .seed { width:28px; flex:none; background:var(--yellow); font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; }
+  .pl .nm { flex:1; background:var(--white); padding:4px 10px; overflow:hidden; text-overflow:ellipsis; font-weight:700; }
+  .pl.lose .nm { color:#97aa9f; }
   .pl.tbd .nm { color:#97aa9f; font-style:italic; font-weight:500; }
   .champbox .pl .nm { background:var(--yellow); }
 
@@ -120,6 +123,51 @@
   .sess li .sd { color:var(--yellow); font-weight:700; }
   .sess li .w { color:#7be29a; font-weight:700; }
   .sess li .l { color:#8fa89a; text-decoration:line-through; }
+  /* Set scores in the bracket */
+  .pl .sc { width:30px; flex:none; background:var(--bk-set); color:var(--bk-setnum); font-family:var(--head); font-style:italic; font-weight:800; font-size:18px;
+            display:flex; align-items:center; justify-content:center; }
+  .pl.win .sc { color:var(--ink); }
+  .match.has { cursor:pointer; }
+  .match.has:hover { border-color:var(--yellow); }
+
+  /* Match stats popup */
+  .modal { position:fixed; inset:0; background:rgba(2,20,13,.78); z-index:50; display:flex; align-items:flex-start; justify-content:center; padding:5vh 12px; overflow-y:auto; }
+  .modal[hidden] { display:none; }
+  .mcard { position:relative; width:100%; max-width:640px; background:var(--panel); border:2px solid var(--yellow); padding:18px 20px 20px; }
+  .mx { position:absolute; top:6px; right:10px; background:none; border:0; color:var(--yellow); font-size:28px; cursor:pointer; line-height:1; }
+  .mwhen { color:#b9d3c3; font-size:13px; margin-bottom:10px; }
+  .mscore { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; background:var(--dark); border:1px solid rgba(255,255,255,.15); padding:14px 16px; }
+  .mscore .mp { font-weight:700; font-size:17px; color:#b9d3c3; }
+  .mscore .mp.r { text-align:right; }
+  .mscore .mp.win { color:var(--white); font-weight:800; }
+  .mscore .mp .sd { color:var(--yellow); font-size:13px; margin:0 4px; }
+  .mscore .ms { font-family:var(--head); font-style:italic; font-weight:800; font-size:40px; color:#b9d3c3; line-height:1; }
+  .mscore .ms .w { color:var(--yellow); }
+  .mcard h3 { font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow); font-size:20px; margin:16px 0 8px; letter-spacing:.03em; }
+  .stats { background:var(--dark); border:1px solid rgba(255,255,255,.15); padding:6px 16px 10px; }
+  .srow { padding:8px 0 2px; }
+  .srow .sv { display:grid; grid-template-columns:1fr auto 1fr; font-size:14px; color:#dfeee5; font-variant-numeric:tabular-nums; }
+  .srow .sv .lab { color:#b9d3c3; font-size:13px; }
+  .srow .sv span:last-child { text-align:right; }
+  .srow .sv .lead { color:var(--yellow); font-weight:800; }
+  .bar { display:flex; height:7px; margin-top:5px; gap:2px; }
+  .bar i { display:block; background:#3d6b52; }
+  .bar i.lead { background:var(--yellow); }
+  .mnote { color:#b9d3c3; font-size:12px; margin-top:8px; }
+
+  /* Player match history dropdown */
+  tr.prow td.pn { cursor:pointer; }
+  tr.prow td.pn::after { content:" ▾"; color:var(--muted); font-size:12px; }
+  tr.prow.open td.pn::after { content:" ▴"; }
+  table.hist { width:auto; min-width:640px; border-spacing:0 2px; font-size:13px; }
+  table.hist th { font-size:12.5px; padding:4px 10px 3px; }
+  table.hist td { background:var(--dark); color:#dfeee5; padding:5px 10px; }
+  table.hist tr.mrow { cursor:pointer; }
+  table.hist tr.mrow:hover td { background:var(--mid); }
+  table.hist .W { color:#7be29a; font-weight:800; } table.hist .L { color:#e4a0a0; font-weight:800; }
+  table.hist .lv { color:var(--yellow); font-weight:800; }
+  .hnext { margin-top:8px; font-size:13.5px; } .hnext b { color:var(--yellow); }
+
   .break { color:#b9d3c3; font-size:13px; margin:0 0 18px; padding:8px 12px; border:1px dashed #3fae5a; }
 </style>
 </head>
@@ -203,7 +251,7 @@
       <thead><tr id="pHead"></tr></thead>
       <tbody id="playersBody"></tbody>
     </table></div>
-    <div class="sub note">Click a column header to sort. "Picked" = how many entrants chose that player. Points include the double points for Groups 8–12.</div>
+    <div class="sub note">Click a player's name for their match history (click a match for full stats). Click a column header to sort. "Picked" = how many entrants chose that player. Points include the double points for Groups 8–12.</div>
   </section>
 
   <section id="bracket">
@@ -221,6 +269,8 @@
   </section>
 </div>
 
+<div class="modal" id="modal" hidden><div class="mcard"><button class="mx" id="mclose" aria-label="Close">×</button><div id="mbody"></div></div></div>
+
 <script>
 /* =====================================================================
    SETTINGS
@@ -233,7 +283,8 @@ const PUBLISHED_ID = "2PACX-1vRZiAzMuajy15LTE9Fo9xJr_xGAjKmr7fg3N_uupk6J0tZaTQEI
 const PLAYERS_GID = "483939910";   // the "Groups" tab (already filled in)
 const ENTRIES_GID = "919036864";            // ← paste the gid number of your "Entries" tab here
 const RESULTS_GID = "502253779";            // ← paste the gid number of your "Results" tab here
-const SCHEDULE_GID = "1280782316";           // ← paste the gid number of your "Schedule" tab (the IMPORTXML formula) here
+const SCHEDULE_GID = "1280782316";          // the "Schedule" tab (the IMPORTXML formula)
+const MATCHES_GID = "850698682";            // the "Results Import" tab (match scores + stats)
 
 // Points for each stage reached and for each bonus.
 const ROUND_POINTS = [
@@ -260,6 +311,7 @@ const PLAYERS_CSV_URL = PLAYERS_GID ? pubCsv(PLAYERS_GID) : "";
 const ENTRIES_CSV_URL = ENTRIES_GID ? pubCsv(ENTRIES_GID) : "";
 const RESULTS_CSV_URL = RESULTS_GID ? pubCsv(RESULTS_GID) : "";
 const SCHEDULE_CSV_URL = SCHEDULE_GID ? pubCsv(SCHEDULE_GID) : "";
+const MATCHES_CSV_URL = MATCHES_GID ? pubCsv(MATCHES_GID) : "";
 
 const ROUND_NAMES = ["Round 1","Round 2","Round 3","Round 4","Quarter-Final","Semi-Final","Final","Champion"];
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’‘]/g,"'").toLowerCase().replace(/\s+/g," ").trim();
@@ -486,8 +538,28 @@ function renderBoard(entries, groupNums, rounds, byName) {
   if (!entries.length) tb.innerHTML = `<tr><td colspan="${7 + groupNums.length}" class="who">No entries yet.</td></tr>`;
 }
 
+const openPlayers = new Set();
+function historyPanel(p, rounds, byName) {
+  const list = MATCHES.byPlayer.get(canon(p.name)) || [];
+  const P = n => byName.get(canon(n)) || { name: n };
+  let html = "";
+  if (list.length) {
+    html = `<table class="hist"><thead><tr><th>Round</th><th>Opponent</th><th class="c">Result</th><th class="c">Avg</th><th class="c"><span class="nc">180s</span></th><th class="c">High CO</th><th class="c">Checkout %</th><th class="c">Opp Avg</th><th></th></tr></thead><tbody>` +
+      list.map(x => {
+        const s = side(x, p.name), o = P(s.opp), j = 1 - s.i;
+        const res = s.won ? `<span class="W">W</span> ${esc(s.me)}–${esc(s.them)}` : s.lost ? `<span class="L">L</span> ${esc(s.me)}–${esc(s.them)}` : `<span class="lv">${esc(s.me)}–${esc(s.them)}</span>`;
+        return `<tr class="mrow" data-match="${x.m}"><td>${x.round}</td><td>${o.seed ? `<span class="sd" style="color:var(--yellow)">(${esc(o.seed)})</span> ` : ""}${esc(o.name)}</td>
+          <td class="c">${res}</td><td class="c">${esc(x.avg[s.i])}</td><td class="c">${esc(x.t180[s.i])}</td><td class="c">${esc(x.hi[s.i])}</td>
+          <td class="c">${esc(x.co[s.i])}</td><td class="c">${esc(x.avg[j])}</td><td class="c" style="color:var(--yellow)">Stats ›</td></tr>`;
+      }).join("") + `</tbody></table>`;
+  } else html = `<div>No matches played yet.</div>`;
+  const n = nextMatch(p.name, rounds, byName);
+  if (n && !n.done) html += `<div class="hnext"><b>Next:</b> ${n.round} vs ${esc(n.opp)} · ${esc(n.when)}</div>`;
+  return html;
+}
+
 let playerSort = { key: "order", dir: 1 };
-function renderPlayers(players, pickCount) {
+function renderPlayers(players, pickCount, rounds, byName) {
   const cols = [
     ["name","Player"],["quad","Quadrant"],["odds","Odds","c"],["status","Status"],["n180","180s","c"],["n170","170 COs","c"],
     ["n9","9-Dart","c"],["picked","Picked","c"],["pts","Points","c"],
@@ -497,7 +569,7 @@ function renderPlayers(players, pickCount) {
   head.querySelectorAll("th").forEach(th => th.onclick = () => {
     const k = th.dataset.k;
     playerSort = { key: k, dir: playerSort.key === k ? -playerSort.dir : (["pts","n180","n170","n9","picked"].includes(k) ? -1 : 1) };
-    renderPlayers(players, pickCount);
+    renderPlayers(players, pickCount, rounds, byName);
   });
   const list = players.map((p, i) => ({ ...p, order: i, picked: pickCount.get(p.name) || 0 }));
   const { key, dir } = playerSort;
@@ -516,10 +588,21 @@ function renderPlayers(players, pickCount) {
     }
     const sc = p.cls === "champ" ? "status-champ" : p.cls === "out" ? "status-out" : "status-alive";
     const odds = p.odds ? (String(p.odds).trim().startsWith("+") ? p.odds : "+" + p.odds) : "";
-    tb.insertAdjacentHTML("beforeend", `<tr>
-      <td class="who">${esc(p.name)}</td><td class="who quad">${esc(p.quad)}</td><td class="c">${esc(odds)}</td>
+    const isOpen = openPlayers.has(p.name);
+    const row = document.createElement("tr");
+    row.className = "prow" + (isOpen ? " open" : "");
+    row.innerHTML = `
+      <td class="who pn" title="Click for match history">${esc(p.name)}</td><td class="who quad">${esc(p.quad)}</td><td class="c">${esc(odds)}</td>
       <td class="${sc}">${esc(p.status)}</td><td class="c">${p.n180}</td><td class="c">${p.n170}</td><td class="c">${p.n9}</td>
-      <td class="c">${picksHidden() ? "–" : p.picked}</td><td class="c pts">${fmt(p.pts)}</td></tr>`);
+      <td class="c">${picksHidden() ? "–" : p.picked}</td><td class="c pts">${fmt(p.pts)}</td>`;
+    const det = document.createElement("tr");
+    det.className = "det"; det.hidden = !isOpen;
+    det.innerHTML = `<td colspan="${cols.length}"><div class="sticky-left">${historyPanel(p, rounds, byName)}</div></td>`;
+    row.querySelector("td.pn").onclick = () => {
+      det.hidden = !det.hidden; row.classList.toggle("open", !det.hidden);
+      det.hidden ? openPlayers.delete(p.name) : openPlayers.add(p.name);
+    };
+    tb.append(row, det);
   }
 }
 
@@ -571,6 +654,85 @@ function sessionWhen(m) {
 }
 let LIVE = new Map();   // filled on load
 
+/* ---------- Match scores + stats (Results Import tab) ---------- */
+let MATCHES = { byNum: new Map(), byPair: new Map(), byPlayer: new Map() };
+const pairKey = (a, b) => [canon(a), canon(b)].sort().join("|");
+const RND = { R1: "Round 1", R2: "Round 2", R3: "Round 3", R4: "Round 4", QF: "Quarter-Final", SF: "Semi-Final", F: "Final" };
+const roundOfNum = m => m <= 64 ? "Round 1" : m <= 96 ? "Round 2" : m <= 112 ? "Round 3" : m <= 120 ? "Round 4" : m <= 124 ? "Quarter-Final" : m <= 126 ? "Semi-Final" : "Final";
+
+function readMatches(rows) {
+  const out = { byNum: new Map(), byPair: new Map(), byPlayer: new Map() };
+  const hi = rows.findIndex(r => r.some(c => norm(c) === "player 1"));
+  if (hi < 0) return out;
+  const H = rows[hi], g = n => col(H, n);
+  const C = { m: g("match"), p1: g("player 1"), p2: g("player 2"), s1: g("sets 1"), s2: g("sets 2"), w: g("winner"),
+              avg: [g("avg 1"), g("avg 2")], t180: [g("180s 1"), g("180s 2")], hi: [g("high co 1"), g("high co 2")],
+              co: [g("checkout % 1"), g("checkout % 2")], s140: [g("140+ 1"), g("140+ 2")], s100: [g("100+ 1"), g("100+ 2")],
+              c100: [g("100+ checkouts 1"), g("100+ checkouts 2")] };
+  const v = (r, i) => i >= 0 ? String(r[i] ?? "").trim() : "";
+  for (const r of rows.slice(hi + 1)) {
+    const m = parseInt(v(r, C.m), 10), p1 = v(r, C.p1), p2 = v(r, C.p2);
+    if (!m || !p1 || !p2) continue;
+    const two = k => [v(r, C[k][0]), v(r, C[k][1])];
+    const x = { m, round: roundOfNum(m), p1, p2, s1: v(r, C.s1), s2: v(r, C.s2), winner: v(r, C.w),
+                avg: two("avg"), t180: two("t180"), hi: two("hi"), co: two("co"), s140: two("s140"), s100: two("s100"), c100: two("c100") };
+    out.byNum.set(m, x);
+    out.byPair.set(pairKey(p1, p2), x);
+    [p1, p2].forEach(p => { const k = canon(p); if (!out.byPlayer.has(k)) out.byPlayer.set(k, []); out.byPlayer.get(k).push(x); });
+  }
+  out.byPlayer.forEach(list => list.sort((a, b) => a.m - b.m));
+  return out;
+}
+
+// One player's side of a match: {sets, opp, won, lost, i (0 or 1)}
+function side(x, name) {
+  const i = canon(x.p1) === canon(name) ? 0 : 1;
+  const me = i ? x.s2 : x.s1, them = i ? x.s1 : x.s2;
+  const won = x.winner && canon(x.winner) === canon(name), lost = x.winner && !won;
+  return { i, me, them, opp: i ? x.p1 : x.p2, won, lost };
+}
+
+let CUR_BYNAME = new Map();
+function showMatch(m) {
+  const x = MATCHES.byNum.get(m);
+  if (!x) return;
+  const P = n => CUR_BYNAME.get(canon(n)) || CUR_BYNAME.get(norm(n)) || { name: n };
+  const a = P(x.p1), b = P(x.p2);
+  const w1 = x.winner && canon(x.winner) === canon(x.p1), w2 = x.winner && canon(x.winner) === canon(x.p2);
+  const sd = p => p.seed ? `<span class="sd">(${esc(p.seed)})</span>` : "";
+  const val = s => parseFloat(String(s).replace(/[^0-9.]/g, "")) || 0;
+  const rows = [["3-Dart Average", "avg"], ["Checkout %", "co"], ["Highest Checkout", "hi"], ["100+ Checkouts", "c100"],
+                ["180s", "t180"], ["140+ Scores", "s140"], ["100+ Scores", "s100"]]
+    .filter(([, k]) => x[k][0] !== "" || x[k][1] !== "")
+    .map(([label, k]) => {
+      const [l, r] = x[k], lv = val(l), rv = val(r), tot = lv + rv;
+      const lw = tot ? Math.max(2, Math.min(98, lv / tot * 100)) : 50;
+      const lc = lv > rv ? "lead" : "", rc = rv > lv ? "lead" : "";
+      return `<div class="srow"><div class="sv"><span class="${lc}">${esc(l || "–")}</span><span class="lab">${label}</span><span class="${rc}">${esc(r || "–")}</span></div>
+        <div class="bar"><i class="${lc}" style="width:${lw}%"></i><i class="${rc}" style="width:${100 - lw}%"></i></div></div>`;
+    }).join("");
+  const status = x.winner ? "" : (x.s1 !== "" ? " · in progress / not final" : "");
+  document.getElementById("mbody").innerHTML = `
+    <div class="mwhen">${x.round} · Match ${x.m} · ${esc(sessionWhen(x.m))}${status}</div>
+    <div class="mscore">
+      <div class="mp ${w1 ? "win" : ""}">${sd(a)}${esc(a.name)}</div>
+      <div class="ms"><span class="${w1 ? "w" : ""}">${esc(x.s1 === "" ? "–" : x.s1)}</span> : <span class="${w2 ? "w" : ""}">${esc(x.s2 === "" ? "–" : x.s2)}</span></div>
+      <div class="mp r ${w2 ? "win" : ""}">${esc(b.name)}${sd(b)}</div>
+    </div>
+    <h3>Match statistics</h3>
+    <div class="stats">${rows || '<div class="mnote">No stats yet.</div>'}</div>
+    <div class="mnote">Stats from darts-championship.com</div>`;
+  document.getElementById("modal").hidden = false;
+}
+const closeModal = () => { document.getElementById("modal").hidden = true; };
+document.getElementById("mclose").onclick = closeModal;
+document.getElementById("modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-match]");
+  if (t) showMatch(+t.dataset.match);
+});
+
 /* ---------- Bracket ---------- */
 // Builds every round from the draw. A player has reached level L if their Wins >= L.
 function buildBracket(byName) {
@@ -584,7 +746,7 @@ function buildBracket(byName) {
       const a = entrants[i], b = entrants[i + 1];
       const winner = [a, b].find(p => p && wins(p) >= level) || null;
       const loserDone = winner && [a, b].every(Boolean);
-      matches.push({ a, b, winner, decided: !!loserDone, m: level === 1 ? DRAW[i / 2][0] : null });
+      matches.push({ a, b, winner, decided: !!loserDone, level, m: level === 1 ? DRAW[i / 2][0] : null });
     }
     rounds.push(matches);
     entrants = matches.map(x => x.winner);
@@ -629,15 +791,18 @@ function nextMatch(name, rounds, byName) {
   return { round: ROUND_LABEL[level], opp: opp || "TBD", when };
 }
 
-function playerRow(name, match, seed, isChamp) {
-  if (!name) return `<div class="pl tbd"><span class="seed"></span><span class="nm">TBD</span></div>`;
+function playerRow(name, match, seed, x) {
+  if (!name) return `<div class="pl tbd"><span class="seed"></span><span class="nm">TBD</span><span class="sc"></span></div>`;
   const cls = match.winner ? (match.winner === name ? "win" : (match.decided ? "lose" : "")) : "";
-  return `<div class="pl ${cls}"><span class="seed">${esc(seed(name))}</span><span class="nm">${esc(name)}</span></div>`;
+  const sc = x ? side(x, name).me : "";
+  return `<div class="pl ${cls}"><span class="seed">${esc(seed(name))}</span><span class="nm">${esc(name)}</span><span class="sc">${esc(sc)}</span></div>`;
 }
 
 function matchBox(match, seed, extraClass = "") {
-  const tag = match.m ? `<div class="tag">M${match.m} · ${r1Date(match.m)}</div>` : "";
-  return `<div class="match ${extraClass}">${tag}${playerRow(match.a, match, seed)}${playerRow(match.b, match, seed)}</div>`;
+  const x = match.a && match.b ? MATCHES.byPair.get(pairKey(match.a, match.b)) : null;
+  const m = match.m || (x && x.m);
+  const tag = `<div class="tag"><span class="mn">${m ? "M" + m : ""}</span><span>${m ? shortWhen(m) : esc(ROUND_WHEN[match.level] || "")}</span></div>`;
+  return `<div class="match ${extraClass} ${x ? "has" : ""}" ${x ? `data-match="${x.m}" title="Click for match stats"` : ""}>${tag}${playerRow(match.a, match, seed, x)}${playerRow(match.b, match, seed, x)}</div>`;
 }
 
 let bracketView = 0;
@@ -683,6 +848,17 @@ function r1Date(m) {
   const [y, mo, da] = s[1].split("-").map(Number);
   const d = new Date(Date.UTC(y, mo - 1, da, 12)).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   return `${d} · ${timeLabel(s[2], s[3])}`;
+}
+
+// "FRI 11 DEC · EVE" for the bracket tags
+function shortWhen(m) {
+  const s = SESSIONS.find(x => x[0] === sessionOf(m));
+  if (!s) return "";
+  const [y, mo, da] = s[1].split("-").map(Number);
+  const d = new Date(Date.UTC(y, mo - 1, da, 12));
+  const wd = d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+  const mon = d.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+  return `${wd} ${da} ${mon} · ${s[2] < 12 ? "AFT" : "EVE"}`;
 }
 
 function renderSchedule(byName) {
@@ -748,22 +924,25 @@ async function getCSV(url) {
 async function load() {
   const msg = document.getElementById("msg");
   try {
-    let pRows, eRows, rRows = null, sRows = null, demo = false;
+    let pRows, eRows, rRows = null, sRows = null, mRows = null, demo = false;
     if (!PLAYERS_CSV_URL || !ENTRIES_CSV_URL) { [pRows, eRows] = [parseCSV(DEMO_PLAYERS), parseCSV(DEMO_ENTRIES)]; demo = true; }
     else [pRows, eRows, rRows, sRows] = await Promise.all([getCSV(PLAYERS_CSV_URL), getCSV(ENTRIES_CSV_URL),
                                                     RESULTS_CSV_URL ? getCSV(RESULTS_CSV_URL) : Promise.resolve(null),
                                                     SCHEDULE_CSV_URL ? getCSV(SCHEDULE_CSV_URL).catch(() => null) : Promise.resolve(null)]);
+    mRows = MATCHES_CSV_URL ? await getCSV(MATCHES_CSV_URL).catch(() => null) : null;
     LIVE = sRows ? readLive(sRows) : new Map();
+    MATCHES = mRows ? readMatches(mRows) : { byNum: new Map(), byPair: new Map(), byPlayer: new Map() };
 
     const results = rRows ? readResults(rRows) : null;
     const { players, hasResults } = readPlayers(pRows, results);
     const byName = new Map(players.flatMap(p => [[norm(p.name), p], [canon(p.name), p]]));
+    CUR_BYNAME = byName;
     const { entries, unknown, groupNums } = readEntries(eRows, byName);
     const pickCount = new Map();
     entries.forEach(e => e.picks.forEach(p => pickCount.set(p.name, (pickCount.get(p.name) || 0) + 1)));
 
     const { rounds } = buildBracket(byName);
-    renderBoard(entries, groupNums, rounds, byName); renderPlayers(players, pickCount); renderBracket(byName); renderSchedule(byName); renderRules();
+    renderBoard(entries, groupNums, rounds, byName); renderPlayers(players, pickCount, rounds, byName); renderBracket(byName); renderSchedule(byName); renderRules();
     document.title = POOL_NAME;
     document.getElementById("updated").textContent =
       `${entries.length} entrants · ${players.length} players · updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` +
