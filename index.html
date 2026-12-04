@@ -54,6 +54,17 @@
   .status-alive { color:var(--win); font-weight:600; } .status-out { color:#97aa9f; } .status-champ { color:var(--ink); font-weight:800; }
   .note { margin-top:8px; }
 
+  .hero { text-align:center; background:var(--panel); border:2px solid var(--yellow); padding:20px 16px 24px; margin-bottom:16px; }
+  .hero h2 { font-size:30px; margin-bottom:6px; }
+  .hero p { margin:0 0 10px; font-size:15.5px; }
+  .countdown { font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow); font-size:20px; letter-spacing:.03em; margin:4px 0 14px; }
+  .cta { display:inline-block; background:var(--yellow); color:var(--dark); text-decoration:none; font-family:var(--head); font-style:italic; font-weight:800;
+         text-transform:uppercase; font-size:24px; letter-spacing:.04em; padding:10px 28px; border:2px solid var(--yellow); }
+  .cta:hover { background:var(--white); }
+  .rules.home { grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); }
+  .home .box p { margin:0 0 9px; }
+  .home .box a, .hero a:not(.cta) { color:var(--yellow); font-weight:700; }
+  .sub2 { color:#b9d3c3; font-size:12.5px; text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
   .rules { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:14px; }
   .box { background:var(--panel); border:2px solid var(--yellow); padding:14px 16px; font-size:14.5px; line-height:1.7; }
   .box .row { display:flex; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,.14); }
@@ -118,20 +129,72 @@
   <div id="msg"></div>
 
   <div class="tabs">
-    <button class="tab on" data-t="board">Leaderboard</button>
+    <button class="tab on" data-t="home" id="homeTab">Home</button>
+    <button class="tab" data-t="board">Leaderboard</button>
     <button class="tab" data-t="players">Players</button>
     <button class="tab" data-t="bracket">Bracket</button>
     <button class="tab" data-t="schedule">Schedule</button>
     <button class="tab" data-t="rules">Scoring</button>
   </div>
 
-  <section id="board" class="on">
+  <section id="home" class="on">
+    <div class="hero">
+      <h2>Enter the pool</h2>
+      <p>Pick one player from each of the 12 groups. Entries close <b>Friday, December 11 at 2:00 PM ET</b>.</p>
+      <div class="countdown" id="countdown"></div>
+      <a class="cta" href="https://docs.google.com/forms/d/e/1FAIpQLSdXjTiKs6mx0LQgmaik3lb4xFBT2mbZ7nHvBZTH4Le9HS8tSw/viewform?usp=header" target="_blank" rel="noopener">Make your picks →</a>
+    </div>
+    <div class="rules home">
+      <div class="box"><h2>Instructions</h2>
+        <p>Choose <b>one player from each of the 12 groups</b>.</p>
+        <p>The 128-player World Darts Championship field is divided into 12 groups, organized by odds to win the tournament. Odds are from bet365 (12/3/2026). Stats shown are for all 2026 PDC events (excluding the DIDO Grand Prix).</p>
+        <p><a href="https://docs.google.com/spreadsheets/d/e/2PACX-1vRZiAzMuajy15LTE9Fo9xJr_xGAjKmr7fg3N_uupk6J0tZaTQEIeE4DXKvH70-O28r-gPtKS5Wkrzow/pubhtml?gid=483939910&single=true" target="_blank" rel="noopener">View the player groups &amp; stats →</a></p>
+        <p>The deadline to enter is <b>Friday, Dec 11 at 2:00 PM ET</b>. Your entry fee must be sent by the deadline.</p>
+      </div>
+      <div class="box"><h2>Rules</h2>
+        <p>Your total score is the sum of the points scored by each of your chosen players.</p>
+        <p><b>Groups 8–12 score double points</b> (2x pts for the underdogs).</p>
+      </div>
+      <div class="box"><h2>Tiebreaker</h2>
+        <p>Combined number of 180s, 170 checkouts and 9-darters hit by your 12 chosen picks.</p>
+      </div>
+      <div class="box"><h2>Scoring</h2>
+        <div class="sub2">Tournament result</div>
+        <div class="row"><span>Reach Round 2</span><span>1 pt</span></div>
+        <div class="row"><span>Reach Round 3</span><span>2 pts</span></div>
+        <div class="row"><span>Reach Round 4</span><span>4 pts</span></div>
+        <div class="row"><span>Reach Quarter-Finals</span><span>8 pts</span></div>
+        <div class="row"><span>Reach Semi-Finals</span><span>12 pts</span></div>
+        <div class="row"><span>Reach Final</span><span>18 pts</span></div>
+        <div class="row"><span>Win Final</span><span>24 pts</span></div>
+        <div class="sub2" style="margin-top:10px">Bonus</div>
+        <div class="row"><span>Each 180</span><span>0.1 pts</span></div>
+        <div class="row"><span>Each 170 checkout</span><span>3 pts</span></div>
+        <div class="row"><span>Each 9-dart finish</span><span>10 pts</span></div>
+      </div>
+      <div class="box"><h2>Entry fee &amp; payouts</h2>
+        <p><b>$20 to enter</b>: Venmo <b>@HenryAdams3777</b> (put your entry name in the description).</p>
+        <p>Payout structure TBD based on the number of entries. Top ~10% paid out (minimum top 3).</p>
+      </div>
+      <div class="box"><h2>Tournament format</h2>
+        <p class="sub2" style="margin:0 0 6px">Sets are best of 5 legs</p>
+        <div class="row"><span>Rounds 1 &amp; 2</span><span>Best of 5 sets</span></div>
+        <div class="row"><span>Rounds 3 &amp; 4</span><span>Best of 7 sets</span></div>
+        <div class="row"><span>Quarter-Finals</span><span>Best of 9 sets</span></div>
+        <div class="row"><span>Semi-Finals</span><span>Best of 11 sets</span></div>
+        <div class="row"><span>Final</span><span>Best of 13 sets</span></div>
+        <p style="margin-top:10px"><a href="https://images.gc.pdcservices.co.uk/b45ec910-edaa-11f1-98e0-078e6c18a398.pdf" target="_blank" rel="noopener">Official tournament bracket (PDF) →</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="board">
     <div class="reveal" id="revealNote" hidden></div>
     <div class="scroll"><table>
       <thead><tr id="bHead"></tr></thead>
       <tbody id="boardBody"></tbody>
     </table></div>
-    <div class="sub note">Ties are broken by total 180s + 170 checkouts + nine-dart finishes by all 12 picks. Picks from Groups 8–12 score double points. Click an entrant's name to see when their players play next.</div>
+    <div class="sub note">Ties are broken by most picks still alive, then total 180s + 170 checkouts + nine-dart finishes by all 12 picks. Picks from Groups 8–12 score double points. Click an entrant's name to see when their players play next.</div>
   </section>
 
   <section id="players">
@@ -392,8 +455,8 @@ function renderBoard(entries, groupNums, rounds, byName) {
   document.getElementById("bHead").innerHTML =
     `<th class="c sticky1">#</th><th class="sticky2">Entrant</th><th class="c">Alive</th><th class="c">Points</th><th class="c"><span class="nc">180s</span></th><th class="c"><span class="nc">170 COs</span></th><th class="c">9-Dart</th>` +
     groupNums.map(g => `<th>Group ${g}</th>`).join("");
-  const key = e => Math.round(e.pts * 10) + "|" + e.tb;
-  entries.sort((a, b) => b.pts - a.pts || b.tb - a.tb || a.name.localeCompare(b.name));
+  const key = e => Math.round(e.pts * 10) + "|" + e.alive + "|" + e.tb;
+  entries.sort((a, b) => b.pts - a.pts || b.alive - a.alive || b.tb - a.tb || a.name.localeCompare(b.name));
   const tb = document.getElementById("boardBody"); tb.innerHTML = "";
   let rank = 0, prev = null;
   entries.forEach((e, i) => {
@@ -665,7 +728,7 @@ function renderRules() {
        <div class="row"><span>Each 170 checkout</span><span>${PTS_170}</span></div>
        <div class="row"><span>Each nine-dart finish</span><span>${PTS_9DART}</span></div></div>
      <div class="box"><h2>Double points: Groups ${DOUBLE_GROUPS[0]}–${DOUBLE_GROUPS[DOUBLE_GROUPS.length - 1]}</h2>Every point scored by your picks from Groups ${DOUBLE_GROUPS[0]}–${DOUBLE_GROUPS[DOUBLE_GROUPS.length - 1]} counts double: progress points, 180s, 170 checkouts and nine-dart finishes.</div>
-     <div class="box"><h2>Tiebreaker</h2>If entrants are tied on points, the tie is broken by the combined number of 180s, 170 checkouts and nine-dart finishes hit by all 12 of their picks (higher wins). Actual counts are used, not doubled.</div>`;
+     <div class="box"><h2>Tiebreaker</h2>If entrants are tied on points, the entrant with more picks still alive ranks higher. If still tied, the tie is broken by the combined number of 180s, 170 checkouts and nine-dart finishes hit by all 12 of their picks (higher wins). Actual counts are used, not doubled.</div>`;
 }
 
 async function getCSV(url) {
@@ -709,6 +772,23 @@ async function load() {
     msg.innerHTML = `<div class="err">${esc(err.message)}</div>`;
   }
 }
+
+// Home tab only exists until the tournament starts.
+function setupHome() {
+  const tab = document.getElementById("homeTab"), sec = document.getElementById("home");
+  if (!tab) return;
+  if (!picksHidden()) {
+    const wasOn = tab.classList.contains("on");
+    tab.remove(); sec.remove();
+    if (wasOn) { document.querySelector('.tabs > .tab[data-t="board"]').classList.add("on"); document.getElementById("board").classList.add("on"); }
+    return;
+  }
+  const ms = REVEAL_PICKS_AT.getTime() - Date.now();
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
+  document.getElementById("countdown").textContent = `Entries close in ${d ? d + "d " : ""}${h}h ${m}m`;
+}
+setupHome();
+setInterval(setupHome, 30 * 1000);
 
 document.querySelectorAll(".tabs > .tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs > .tab, section").forEach(x => x.classList.remove("on"));
