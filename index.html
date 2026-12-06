@@ -204,7 +204,7 @@
       <div class="box"><h2>Rules</h2>
         <p>Your total score will be the sum of each chosen player's points scored.</p>
         <p><b>Groups 7–8</b> will have their point values doubled (2x pts for the underdogs).</p>
-        <p><b>Groups 9–12</b> will have their point values quadrupled (4x pts for the uber underdogs).</p>
+        <p><b>Groups 9–12</b> will have their point values tripled (3x pts for the uber underdogs).</p>
       </div>
       <div class="box"><h2>Scoring</h2>
         <div class="sub2">Tournament result</div>
@@ -245,7 +245,7 @@
       <thead><tr id="bHead"></tr></thead>
       <tbody id="boardBody"></tbody>
     </table></div>
-    <div class="sub note">Ties are broken by most picks still alive, then total 180s + 170 checkouts + nine-dart finishes by all 12 picks. Picks from Groups 7–8 score 2x points and Groups 9–12 score 4x points. Click an entrant's name to see when their players play next.</div>
+    <div class="sub note">Ties are broken by most picks still alive, then total 180s + 170 checkouts + nine-dart finishes by all 12 picks. Picks from Groups 7–8 score 2x points and Groups 9–12 score 3x points. Click an entrant's name to see when their players play next.</div>
   </section>
 
   <section id="players">
@@ -253,7 +253,7 @@
       <thead><tr id="pHead"></tr></thead>
       <tbody id="playersBody"></tbody>
     </table></div>
-    <div class="sub note">Click a player's name for their match history (click a match for full stats). Click a column header to sort. "Picked" = how many entrants chose that player. Points include the 2x multiplier for Groups 7–8 and 4x for Groups 9–12.</div>
+    <div class="sub note">Click a player's name for their match history (click a match for full stats). Click a column header to sort. "Picked" = how many entrants chose that player. Points include the 2x multiplier for Groups 7–8 and 3x for Groups 9–12.</div>
   </section>
 
   <section id="bracket">
@@ -299,8 +299,8 @@ const ROUND_POINTS = [
   { stage: "Win Final",            pts: 24 },
 ];
 const PTS_180 = 0.1, PTS_170 = 3, PTS_9DART = 10;
-// Point multipliers by group: Groups 7–8 score double, Groups 9–12 score quadruple (every point, bonuses included).
-const GROUP_MULT = { 7: 2, 8: 2, 9: 4, 10: 4, 11: 4, 12: 4 };
+// Point multipliers by group: Groups 7–8 score double, Groups 9–12 score triple (every point, bonuses included).
+const GROUP_MULT = { 7: 2, 8: 2, 9: 3, 10: 3, 11: 3, 12: 3 };
 const multOf = g => GROUP_MULT[g] || 1;
 const REFRESH_MINUTES = 2;
 
@@ -526,7 +526,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
       if (picksHidden()) return `<td class="pk hid">${e.byGroup[g] ? "✓" : ""}</td>`;
       const p = e.byGroup[g];
       if (!p) return `<td class="pk"></td>`;
-      return `<td class="pk" title="${esc(p.status)}"><span class="${p.cls}">${flagImg(p.name)}<span class="nm">${esc(p.name)}</span></span><span class="v">${fmt(p.pts)} pts</span></td>`;
+      return `<td class="pk" title="${esc(p.status)}"><span class="${p.cls}"><span class="nm">${esc(p.name)}</span></span><span class="v">${fmt(p.pts)} pts</span></td>`;
     }).join("");
     const isOpen = openEntrants.has(e.name);
     const row = document.createElement("tr");
@@ -555,7 +555,7 @@ function historyPanel(p, rounds, byName) {
       list.map(x => {
         const s = side(x, p.name), o = P(s.opp), j = 1 - s.i;
         const res = s.won ? `<span class="W">W</span> ${esc(s.me)}–${esc(s.them)}` : s.lost ? `<span class="L">L</span> ${esc(s.me)}–${esc(s.them)}` : `<span class="lv">${esc(s.me)}–${esc(s.them)}</span>`;
-        return `<tr class="mrow" data-match="${x.m}"><td>${x.round}</td><td>${o.seed ? `<span class="sd" style="color:var(--yellow)">(${esc(o.seed)})</span> ` : ""}${flagImg(o.name)}${esc(o.name)}</td>
+        return `<tr class="mrow" data-match="${x.m}"><td>${x.round}</td><td>${o.seed ? `<span class="sd" style="color:var(--yellow)">(${esc(o.seed)})</span> ` : ""}${esc(o.name)}</td>
           <td class="c">${res}</td><td class="c">${esc(x.avg[s.i])}</td><td class="c">${esc(x.t180[s.i])}</td><td class="c">${esc(x.hi[s.i])}</td>
           <td class="c">${esc(x.co[s.i])}</td><td class="c">${esc(x.avg[j])}</td><td class="c" style="color:var(--yellow)">Stats ›</td></tr>`;
       }).join("") + `</tbody></table>`;
@@ -918,7 +918,7 @@ function renderRules() {
        <div class="row"><span>Each 180</span><span>${PTS_180}</span></div>
        <div class="row"><span>Each 170 checkout</span><span>${PTS_170}</span></div>
        <div class="row"><span>Each nine-dart finish</span><span>${PTS_9DART}</span></div></div>
-     <div class="box"><h2>Multipliers</h2><div class="row"><span>Groups 1–6</span><span>1x</span></div><div class="row"><span>Groups 7–8</span><span>2x</span></div><div class="row"><span>Groups 9–12</span><span>4x</span></div><div style="margin-top:6px">Players from Groups 7–12 will have every point multiplied, including progress and bonus points.</div></div>
+     <div class="box"><h2>Multipliers</h2><div class="row"><span>Groups 1–6</span><span>1x</span></div><div class="row"><span>Groups 7–8</span><span>2x</span></div><div class="row"><span>Groups 9–12</span><span>3x</span></div><div style="margin-top:6px">Players from Groups 7–12 will have every point multiplied, including progress and bonus points.</div></div>
      <div class="box"><h2>Tiebreaker</h2>If entrants are tied on points, the entrant with more picks still alive ranks higher. If still tied, the tie is broken by the combined number of 180s, 170 checkouts and nine-dart finishes hit by all 12 of their picks (higher wins). Actual counts are used, not multiplied.</div>`;
 }
 
