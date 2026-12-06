@@ -168,6 +168,7 @@
   table.hist .lv { color:var(--yellow); font-weight:800; }
   .hnext { margin-top:8px; font-size:13.5px; } .hnext b { color:var(--yellow); }
 
+  img.fl { width:18px; height:12px; object-fit:cover; vertical-align:-1px; margin-right:6px; box-shadow:0 0 0 1px rgba(0,0,0,.18); }
   .break { color:#b9d3c3; font-size:13px; margin:0 0 18px; padding:8px 12px; border:1px dashed #3fae5a; }
 </style>
 </head>
@@ -198,14 +199,12 @@
         <p>Choose <b>one player from each of the 12 groups</b>.</p>
         <p>The 128-player World Darts Championship field is divided into 12 groups, organized by odds to win the tournament. Odds are from bet365 (12/3/2026). Stats shown are for all 2026 PDC events (excluding the DIDO Grand Prix).</p>
         <p><a href="https://docs.google.com/spreadsheets/d/e/2PACX-1vRZiAzMuajy15LTE9Fo9xJr_xGAjKmr7fg3N_uupk6J0tZaTQEIeE4DXKvH70-O28r-gPtKS5Wkrzow/pubhtml?gid=483939910&single=true" target="_blank" rel="noopener">View the player groups &amp; stats →</a></p>
-        <p>The deadline to enter is <b>Friday, Dec 11 at 2:00 PM ET</b>. Your entry fee must be sent by the deadline.</p>
+        <p>Your entry fee must be sent by the deadline.</p>
       </div>
       <div class="box"><h2>Rules</h2>
-        <p>Your total score is the sum of the points scored by each of your chosen players.</p>
-        <p><b>Groups 8–12 score double points</b> (2x pts for the underdogs).</p>
-      </div>
-      <div class="box"><h2>Tiebreaker</h2>
-        <p>Combined number of 180s, 170 checkouts and 9-darters hit by your 12 chosen picks.</p>
+        <p>Your total score will be the sum of each chosen player's points scored.</p>
+        <p><b>Groups 7–8</b> will have their point values doubled (2x pts for the underdogs).</p>
+        <p><b>Groups 9–12</b> will have their point values quadrupled (4x pts for the uber underdogs).</p>
       </div>
       <div class="box"><h2>Scoring</h2>
         <div class="sub2">Tournament result</div>
@@ -220,6 +219,9 @@
         <div class="row"><span>Each 180</span><span>0.1 pts</span></div>
         <div class="row"><span>Each 170 checkout</span><span>3 pts</span></div>
         <div class="row"><span>Each 9-dart finish</span><span>10 pts</span></div>
+      </div>
+      <div class="box"><h2>Tiebreaker</h2>
+        <p>Combined number of 180s, 170 checkouts and 9-darters hit by your 12 chosen picks.</p>
       </div>
       <div class="box"><h2>Entry fee &amp; payouts</h2>
         <p><b>$20 to enter</b>: Venmo <b>@HenryAdams3777</b> (put your entry name in the description).</p>
@@ -243,7 +245,7 @@
       <thead><tr id="bHead"></tr></thead>
       <tbody id="boardBody"></tbody>
     </table></div>
-    <div class="sub note">Ties are broken by most picks still alive, then total 180s + 170 checkouts + nine-dart finishes by all 12 picks. Picks from Groups 8–12 score double points. Click an entrant's name to see when their players play next.</div>
+    <div class="sub note">Ties are broken by most picks still alive, then total 180s + 170 checkouts + nine-dart finishes by all 12 picks. Picks from Groups 7–8 score 2x points and Groups 9–12 score 4x points. Click an entrant's name to see when their players play next.</div>
   </section>
 
   <section id="players">
@@ -251,7 +253,7 @@
       <thead><tr id="pHead"></tr></thead>
       <tbody id="playersBody"></tbody>
     </table></div>
-    <div class="sub note">Click a player's name for their match history (click a match for full stats). Click a column header to sort. "Picked" = how many entrants chose that player. Points include the double points for Groups 8–12.</div>
+    <div class="sub note">Click a player's name for their match history (click a match for full stats). Click a column header to sort. "Picked" = how many entrants chose that player. Points include the 2x multiplier for Groups 7–8 and 4x for Groups 9–12.</div>
   </section>
 
   <section id="bracket">
@@ -297,7 +299,9 @@ const ROUND_POINTS = [
   { stage: "Win Final",            pts: 24 },
 ];
 const PTS_180 = 0.1, PTS_170 = 3, PTS_9DART = 10;
-const DOUBLE_GROUPS = [8, 9, 10, 11, 12];   // picks from these groups score double points
+// Point multipliers by group: Groups 7–8 score double, Groups 9–12 score quadruple (every point, bonuses included).
+const GROUP_MULT = { 7: 2, 8: 2, 9: 4, 10: 4, 11: 4, 12: 4 };
+const multOf = g => GROUP_MULT[g] || 1;
 const REFRESH_MINUTES = 2;
 
 // Entrants' picks stay hidden until the first darts are thrown: Fri 11 Dec 2026, 2:00 PM ET (19:00 UTC).
@@ -319,7 +323,9 @@ const num = v => { const x = parseFloat(String(v ?? "").replace(/[^0-9.\-]/g,"")
 const fmt = x => (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, "");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 
-const flagImg = () => "";
+const FLAG_CODES = {"Luke Littler":"gb-eng","Christian Kist":"nl","Maik Kuivenhoven":"nl","Adam Sevada":"us","Joe Cullen":"gb-eng","Tommy Morris":"gb-eng","Scott Williams":"gb-eng","Jeffrey de Zwaan":"nl","Chris Dobey":"gb-eng","Cor Dekker":"no","Ian White":"gb-eng","Kam Weng Cheng":"mo","Kevin Doets":"nl","Dawid Herberg":"pl","Connor Scutt":"gb-eng","Carl Wilson":"gb-eng","James Wade":"gb-eng","Beau Greaves":"gb-eng","Gabriel Clemens":"de","Mal Cuming":"au","Cameron Menzies":"gb-sct","Jack Drayton":"gb-eng","Jeffrey De Graaf":"se","David Fidler":"cz","Nathan Aspinall":"gb-eng","Jimmy van Schie":"nl","Callan Rydz":"gb-eng","Kaya Baysal":"tr","Rob Cross":"gb-eng","Derek Coulson":"gb-wls","Ricardo Pietreczko":"de","Daniel Klose":"de","Luke Humphries":"gb-eng","Owen Bates":"gb-eng","Bradley Brooks":"gb-eng","Paul Krohne":"de","William O'Connor":"ie","Lihao Wen":"cn","Ritchie Edhouse":"gb-eng","Darius Labanauskas":"lt","Josh Rock":"gb-nir","Adam Gawlas":"cz","James Hurrell":"gb-eng","Charlie Manby":"gb-eng","Jermaine Wattimena":"nl","Jesus Salate":"ar","Ricky Evans":"gb-eng","Darryl Pilgrim":"gb-eng","Jonny Clayton":"gb-wls","Joe Hunt":"gb-eng","Cristo Reyes":"es","Archie Self":"gb-eng","Andrew Gilding":"gb-eng","Lok Yin Lee":"hk","Kim Huybrechts":"be","Haruki Muramatsu":"jp","Martin Schindler":"de","Mario Vandenbogaerde":"be","Karel Sedlacek":"cz","David Munyua":"ke","Krzysztof Ratajski":"pl","Jim Long":"ca","Sebastian Bialecki":"pl","Christian Perez":"ph","Gian van Veen":"nl","Fred Krueger":"us","Peter Wright":"gb-sct","Henry Coates":"gb-eng","Daryl Gurney":"gb-nir","Andras Borbely":"hu","Mensur Suljovic":"at","Stef Kosters":"nl","Danny Noppert":"nl","Brayden Hall":"ca","Justin Hood":"gb-eng","Daniel Larsson":"se","Gary Anderson":"gb-sct","Jurjen van der Velde":"nl","Michael Smith":"gb-eng","Brody Klinge":"au","Ross Smith":"gb-eng","Rusty-Jake Rodriguez":"at","Rob Owen":"gb-wls","David Cameron":"ca","Niels Zonneveld":"nl","Gary Mawson":"us","Madars Razma":"lv","Paolo Nebrida":"ph","Stephen Bunting":"gb-eng","Motomu Sakai":"jp","Lukas Wenig":"de","Vicky Pruim":"se","Dirk van Duijvenbode":"nl","Rudie van Staden":"za","Raymond van Barneveld":"nl","Gemma Hayter":"gb-eng","Gerwyn Price":"gb-wls","Raymond Smith":"au","Alan Soutar":"gb-sct","Alexander Merkx":"nl","Niko Springer":"de","Tom Bissell":"gb-eng","Brendan Dolan":"ie","Ryuta Arihara":"jp","Ryan Searle":"gb-eng","Tom Sykes":"gb-eng","Mickey Mansell":"ie","Cam Crabtree":"gb-eng","Luke Woodhouse":"gb-eng","Ben Robb":"nz","Richard Veenstra":"nl","Man Lok Leung":"hk","Michael van Gerwen":"nl","Jose Marques":"pt","Keane Barry":"ie","Fallon Sherrock":"gb-eng","Ryan Joyce":"gb-eng","Leon Weber":"de","Mike De Decker":"be","Nitin Kumar":"in","Wessel Nijman":"nl","Jamai van den Herik":"nl","Max Hopp":"de","Greg Ritchie":"gb-sct","Damon Heta":"au","Anton Ostlund":"se","Dave Chisnall":"gb-eng","Lisa Ashton":"gb-eng"};
+let FLAGS = null;   // built on first use
+const flagImg = n => { FLAGS = FLAGS || new Map(Object.entries(FLAG_CODES).map(([k, c]) => [canon(k), c])); const c = FLAGS.get(canon(n)); return c ? `<img class="fl" src="https://flagcdn.com/w40/${c}.png" alt="" loading="lazy">` : ""; };
 
 /* Official draw (wallchart order). Each line: match number, player A, player B.
    Consecutive matches feed the next round; the first two quarters form the top half. */
@@ -442,7 +448,7 @@ function readPlayers(rows, results) {
     };
     p.roundPts = ROUND_POINTS.slice(0, wins).reduce((s, x) => s + x.pts, 0);
     p.gnum = parseInt((group.match(/\d+/) || [0])[0], 10);
-    p.mult = DOUBLE_GROUPS.includes(p.gnum) ? 2 : 1;
+    p.mult = multOf(p.gnum);
     p.basePts = p.roundPts + p.n180 * PTS_180 + p.n170 * PTS_170 + p.n9 * PTS_9DART;
     p.pts = p.basePts * p.mult;
     p.status = wins === 7 ? "Champion" : out ? "Out – " + ROUND_NAMES[wins] : "Alive – " + ROUND_NAMES[wins];
@@ -520,7 +526,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
       if (picksHidden()) return `<td class="pk hid">${e.byGroup[g] ? "✓" : ""}</td>`;
       const p = e.byGroup[g];
       if (!p) return `<td class="pk"></td>`;
-      return `<td class="pk" title="${esc(p.status)}"><span class="${p.cls}"><span class="nm">${esc(p.name)}</span></span><span class="v">${fmt(p.pts)} pts</span></td>`;
+      return `<td class="pk" title="${esc(p.status)}"><span class="${p.cls}">${flagImg(p.name)}<span class="nm">${esc(p.name)}</span></span><span class="v">${fmt(p.pts)} pts</span></td>`;
     }).join("");
     const isOpen = openEntrants.has(e.name);
     const row = document.createElement("tr");
@@ -549,7 +555,7 @@ function historyPanel(p, rounds, byName) {
       list.map(x => {
         const s = side(x, p.name), o = P(s.opp), j = 1 - s.i;
         const res = s.won ? `<span class="W">W</span> ${esc(s.me)}–${esc(s.them)}` : s.lost ? `<span class="L">L</span> ${esc(s.me)}–${esc(s.them)}` : `<span class="lv">${esc(s.me)}–${esc(s.them)}</span>`;
-        return `<tr class="mrow" data-match="${x.m}"><td>${x.round}</td><td>${o.seed ? `<span class="sd" style="color:var(--yellow)">(${esc(o.seed)})</span> ` : ""}${esc(o.name)}</td>
+        return `<tr class="mrow" data-match="${x.m}"><td>${x.round}</td><td>${o.seed ? `<span class="sd" style="color:var(--yellow)">(${esc(o.seed)})</span> ` : ""}${flagImg(o.name)}${esc(o.name)}</td>
           <td class="c">${res}</td><td class="c">${esc(x.avg[s.i])}</td><td class="c">${esc(x.t180[s.i])}</td><td class="c">${esc(x.hi[s.i])}</td>
           <td class="c">${esc(x.co[s.i])}</td><td class="c">${esc(x.avg[j])}</td><td class="c" style="color:var(--yellow)">Stats ›</td></tr>`;
       }).join("") + `</tbody></table>`;
@@ -584,7 +590,7 @@ function renderPlayers(players, pickCount, rounds, byName) {
   let lastGroup = null;
   for (const p of list) {
     if (key === "order" && p.group !== lastGroup) {
-      tb.insertAdjacentHTML("beforeend", `<tr><td colspan="${cols.length}" class="grp">${esc(p.group || "Players")}${p.mult === 2 ? " · double points" : ""}</td></tr>`);
+      tb.insertAdjacentHTML("beforeend", `<tr><td colspan="${cols.length}" class="grp">${esc(p.group || "Players")}${p.mult > 1 ? ` · ${p.mult}x points` : ""}</td></tr>`);
       lastGroup = p.group;
     }
     const sc = p.cls === "champ" ? "status-champ" : p.cls === "out" ? "status-out" : "status-alive";
@@ -593,7 +599,7 @@ function renderPlayers(players, pickCount, rounds, byName) {
     const row = document.createElement("tr");
     row.className = "prow" + (isOpen ? " open" : "");
     row.innerHTML = `
-      <td class="who pn" title="Click for match history">${esc(p.name)}</td><td class="who quad">${esc(p.quad)}</td><td class="c">${esc(odds)}</td>
+      <td class="who pn" title="Click for match history">${flagImg(p.name)}${esc(p.name)}</td><td class="who quad">${esc(p.quad)}</td><td class="c">${esc(odds)}</td>
       <td class="${sc}">${esc(p.status)}</td><td class="c">${p.n180}</td><td class="c">${p.n170}</td><td class="c">${p.n9}</td>
       <td class="c">${picksHidden() ? "–" : p.picked}</td><td class="c pts">${fmt(p.pts)}</td>`;
     const det = document.createElement("tr");
@@ -716,13 +722,13 @@ function showMatch(m) {
   document.getElementById("mbody").innerHTML = `
     <div class="mwhen">${x.round} · Match ${x.m} · ${esc(sessionWhen(x.m))}${status}</div>
     <div class="mscore">
-      <div class="mp ${w1 ? "win" : ""}">${sd(a)}${esc(a.name)}</div>
+      <div class="mp ${w1 ? "win" : ""}">${sd(a)}${flagImg(a.name)}${esc(a.name)}</div>
       <div class="ms"><span class="${w1 ? "w" : ""}">${esc(x.s1 === "" ? "–" : x.s1)}</span> : <span class="${w2 ? "w" : ""}">${esc(x.s2 === "" ? "–" : x.s2)}</span></div>
-      <div class="mp r ${w2 ? "win" : ""}">${esc(b.name)}${sd(b)}</div>
+      <div class="mp r ${w2 ? "win" : ""}">${esc(b.name)}${sd(b)}${flagImg(b.name).replace('class="fl"','class="fl" style="margin:0 0 0 6px"')}</div>
     </div>
     <h3>Match statistics</h3>
     <div class="stats">${rows || '<div class="mnote">No stats yet.</div>'}</div>
-    <div class="mnote">Stats from darts-championship.com</div>`;
+`;
   document.getElementById("modal").hidden = false;
 }
 const closeModal = () => { document.getElementById("modal").hidden = true; };
@@ -796,7 +802,7 @@ function playerRow(name, match, seed, x) {
   if (!name) return `<div class="pl tbd"><span class="seed"></span><span class="nm">TBD</span><span class="sc"></span></div>`;
   const cls = match.winner ? (match.winner === name ? "win" : (match.decided ? "lose" : "")) : "";
   const sc = x ? side(x, name).me : "";
-  return `<div class="pl ${cls}"><span class="seed">${esc(seed(name))}</span><span class="nm">${esc(name)}</span><span class="sc">${esc(sc)}</span></div>`;
+  return `<div class="pl ${cls}"><span class="seed">${esc(seed(name))}</span><span class="nm">${flagImg(name)}${esc(name)}</span><span class="sc">${esc(sc)}</span></div>`;
 }
 
 function matchBox(match, seed, extraClass = "") {
@@ -832,7 +838,7 @@ function renderBracket(byName) {
       <div class="round"><h3>Semi-Finals</h3><div class="slots">${sf.map(m => matchBox(m, seed)).join("")}</div></div>
       <div class="round"><h3>Final</h3><div class="slots">${matchBox(fin, seed)}</div></div>
       <div class="round"><h3>Champion</h3><div class="slots"><div class="match champbox">${champ
-        ? `<div class="pl win"><span class="seed">${esc(seed(champ))}</span><span class="nm">${esc(champ)}</span></div>`
+        ? `<div class="pl win"><span class="seed">${esc(seed(champ))}</span><span class="nm">${flagImg(champ)}${esc(champ)}</span></div>`
         : `<div class="pl tbd"><span class="seed"></span><span class="nm">TBD</span></div>`}</div></div></div>
     </div>`;
   }
@@ -912,8 +918,8 @@ function renderRules() {
        <div class="row"><span>Each 180</span><span>${PTS_180}</span></div>
        <div class="row"><span>Each 170 checkout</span><span>${PTS_170}</span></div>
        <div class="row"><span>Each nine-dart finish</span><span>${PTS_9DART}</span></div></div>
-     <div class="box"><h2>Double points: Groups ${DOUBLE_GROUPS[0]}–${DOUBLE_GROUPS[DOUBLE_GROUPS.length - 1]}</h2>Every point scored by your picks from Groups ${DOUBLE_GROUPS[0]}–${DOUBLE_GROUPS[DOUBLE_GROUPS.length - 1]} counts double: progress points, 180s, 170 checkouts and nine-dart finishes.</div>
-     <div class="box"><h2>Tiebreaker</h2>If entrants are tied on points, the entrant with more picks still alive ranks higher. If still tied, the tie is broken by the combined number of 180s, 170 checkouts and nine-dart finishes hit by all 12 of their picks (higher wins). Actual counts are used, not doubled.</div>`;
+     <div class="box"><h2>Multipliers</h2><div class="row"><span>Groups 1–6</span><span>1x</span></div><div class="row"><span>Groups 7–8</span><span>2x</span></div><div class="row"><span>Groups 9–12</span><span>4x</span></div><div style="margin-top:6px">Players from Groups 7–12 will have every point multiplied, including progress and bonus points.</div></div>
+     <div class="box"><h2>Tiebreaker</h2>If entrants are tied on points, the entrant with more picks still alive ranks higher. If still tied, the tie is broken by the combined number of 180s, 170 checkouts and nine-dart finishes hit by all 12 of their picks (higher wins). Actual counts are used, not multiplied.</div>`;
 }
 
 async function getCSV(url) {
@@ -946,7 +952,7 @@ async function load() {
     renderBoard(entries, groupNums, rounds, byName); renderPlayers(players, pickCount, rounds, byName); renderBracket(byName); renderSchedule(byName); renderRules();
     document.title = POOL_NAME;
     document.getElementById("updated").textContent =
-      `${entries.length} entrants · ${players.length} players · updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` +
+      `${entries.length} entrants · updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` +
       (demo ? " · DEMO DATA (add your Entries gid in the settings)" : "");
     const notes = [];
     if (!hasResults) notes.push('No results yet: add your Results tab number (RESULTS_GID) in the settings to start scoring.');
