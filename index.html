@@ -123,6 +123,8 @@
   .sess li .sd { color:var(--yellow); font-weight:700; }
   .sess li .w { color:#7be29a; font-weight:700; }
   .sess li .l { color:#8fa89a; text-decoration:line-through; }
+  .sess li .l .sd { color:#8fa89a; font-weight:500; }
+  .sess li .w .sd { color:#7be29a; }
   /* Set scores in the bracket */
   .pl .sc { width:30px; flex:none; background:var(--bk-set); color:var(--bk-setnum); font-family:var(--head); font-style:italic; font-weight:800; font-size:18px;
             display:flex; align-items:center; justify-content:center; }
@@ -192,6 +194,9 @@
   .hnext { margin-top:8px; font-size:13.5px; } .hnext b { color:var(--yellow); }
 
   img.fl { width:18px; height:12px; object-fit:cover; vertical-align:-1px; margin-right:6px; box-shadow:0 0 0 1px rgba(0,0,0,.18); }
+  .sess li.has { cursor:pointer; }
+  .sess li.has:hover { background:rgba(244,236,59,.12); }
+  .sess li .scr { color:var(--yellow); font-weight:800; font-variant-numeric:tabular-nums; }
   .break { color:#b9d3c3; font-size:13px; margin:0 0 18px; padding:8px 12px; border:1px dashed #3fae5a; }
 </style>
 </head>
@@ -973,6 +978,20 @@ function shortWhen(m) {
   return `${wd} ${da} ${mon} · ${s[2] < 12 ? "AFT" : "EVE"}`;
 }
 
+// Click behaviour for a schedule row: match stats once it's played, otherwise the preview.
+const levelOfNum = m => m <= 64 ? 1 : m <= 96 ? 2 : m <= 112 ? 3 : m <= 120 ? 4 : m <= 124 ? 5 : m <= 126 ? 6 : 7;
+function schedClick(m, a, b) {
+  const x = MATCHES.byNum.get(m) || (a && b ? MATCHES.byPair.get(pairKey(a, b)) : null);
+  if (x) return { cls: "has", attrs: `data-match="${x.m}" title="Click for match stats"`, x };
+  if (a && b && STATS.size) return { cls: "has", attrs: `data-pa="${esc(a)}" data-pb="${esc(b)}" data-m="${m}" data-level="${levelOfNum(m)}" title="Click for matchup preview"` };
+  return { cls: "", attrs: "" };
+}
+const vsOrScore = (c, a) => {
+  if (!c.x) return `<span class="sub">vs</span>`;
+  const s = side(c.x, a);
+  return `<span class="scr">${esc(s.me)}–${esc(s.them)}</span>`;
+};
+
 function renderSchedule(byName) {
   const now = new Date();
   const nextIdx = SESSIONS.findIndex(s => etDate(s[1], s[2], s[3]).getTime() + 5 * 3600e3 > now.getTime());
@@ -995,7 +1014,8 @@ function renderSchedule(byName) {
         const [a, b] = byMatch.get(m);
         const st = n => wins(n) >= 1 ? "w" : (wins(a) >= 1 || wins(b) >= 1) ? "l" : "";
         const pn = n => `<span class="${st(n)}">${seed(n) ? `<span class="sd">(${esc(seed(n))})</span> ` : ""}${esc(n)}</span>`;
-        return `<li><span class="mn">M${m}</span>${pn(a)}<span class="sub">vs</span>${pn(b)}</li>`;
+        const c = schedClick(m, a, b);
+        return `<li class="${c.cls}" ${c.attrs}><span class="mn">M${m}</span>${pn(a)}${vsOrScore(c, a)}${pn(b)}</li>`;
       }).join("") + "</ul>";
     }
     if (!m1 && LIVE.size) {
@@ -1003,7 +1023,9 @@ function renderSchedule(byName) {
       if (games.length) list = "<ul>" + games.map(([n, x]) => {
         const nm = v => v ? esc((byName.get(canon(v)) || { name: v }).name) : '<span class="sub">TBD</span>';
         const sd = v => { const p = v && byName.get(canon(v)); return p && p.seed ? `<span class="sd">(${esc(p.seed)})</span> ` : ""; };
-        return `<li><span class="mn">M${n}</span><span>${sd(x.a)}${nm(x.a)}</span><span class="sub">vs</span><span>${sd(x.b)}${nm(x.b)}</span></li>`;
+        const full = v => v ? (byName.get(canon(v)) || { name: v }).name : "";
+        const c = schedClick(n, full(x.a), full(x.b));
+        return `<li class="${c.cls}" ${c.attrs}><span class="mn">M${n}</span><span>${sd(x.a)}${nm(x.a)}</span>${c.x && x.a ? vsOrScore(c, full(x.a)) : '<span class="sub">vs</span>'}<span>${sd(x.b)}${nm(x.b)}</span></li>`;
       }).join("") + "</ul>";
     }
     const fmtTxt = FORMAT[round] || "";
