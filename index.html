@@ -154,6 +154,29 @@
   .bar i { display:block; background:#3d6b52; }
   .bar i.lead { background:var(--yellow); }
   .mnote { color:#b9d3c3; font-size:12px; margin-top:8px; }
+  .mwhen .pv { color:var(--yellow); font-weight:700; }
+  .mscore .ms.vs { font-size:30px; }
+  .form { display:flex; gap:3px; flex-wrap:wrap; }
+  .form b { width:17px; height:17px; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; color:#fff; }
+  .form b.W { background:#2e8b57; } .form b.L { background:#8a3b3b; } .form b.D { background:#7a7a52; }
+  .srow .sv .form.r { justify-content:flex-end; }
+  .rec { display:grid; grid-template-columns:1fr auto 1fr; font-size:13px; color:#b9d3c3; padding-top:4px; }
+  .rec span:last-child { text-align:right; }
+  .titles { display:grid; grid-template-columns:1fr 1fr; gap:14px; background:var(--dark); border:1px solid rgba(255,255,255,.15); padding:10px 16px 12px; font-size:13.5px; color:#dfeee5; }
+  .titles .tr { text-align:right; }
+  .titles .cnt { color:var(--yellow); font-weight:800; font-size:13px; margin-bottom:4px; }
+  .titles .ev { padding:2px 0; }
+  .titles .ev .dt { color:#b9d3c3; }
+  .titles .none { color:#8fae9c; font-style:italic; }
+  .prev { display:grid; grid-template-columns:1fr 1fr; gap:14px; background:var(--dark); border:1px solid rgba(255,255,255,.15); padding:8px 12px 10px; font-size:13px; color:#dfeee5; }
+  .prev .pm { display:grid; grid-template-columns:28px 1fr; column-gap:6px; align-items:baseline; padding:5px 6px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,.08); }
+  .prev .pm .av { grid-column:2; }
+  .prev .pm:last-child { border-bottom:0; }
+  .prev .pm:hover { background:var(--mid); }
+  .prev .rd { color:#b9d3c3; font-size:11.5px; font-weight:700; text-transform:uppercase; }
+  .prev .op { font-weight:600; }
+  .prev .av { color:#b9d3c3; font-size:12px; white-space:nowrap; }
+  .prev .W { color:#7be29a; font-weight:800; } .prev .L { color:#e4a0a0; font-weight:800; }
 
   /* Player match history dropdown */
   tr.prow td.pn { cursor:pointer; }
@@ -286,7 +309,8 @@ const PLAYERS_GID = "483939910";   // the "Groups" tab (already filled in)
 const ENTRIES_GID = "919036864";            // ← paste the gid number of your "Entries" tab here
 const RESULTS_GID = "502253779";            // ← paste the gid number of your "Results" tab here
 const SCHEDULE_GID = "1280782316";          // the "Schedule" tab (the IMPORTXML formula)
-const MATCHES_GID = "850698682";            // the "Results Import" tab (match scores + stats)
+const MATCHES_GID = "850698682";
+const STATS_GID = "455185706";              // the "2026stats" tab (pre-match preview stats + events won)            // the "Results Import" tab (match scores + stats)
 
 // Points for each stage reached and for each bonus.
 const ROUND_POINTS = [
@@ -316,6 +340,7 @@ const ENTRIES_CSV_URL = ENTRIES_GID ? pubCsv(ENTRIES_GID) : "";
 const RESULTS_CSV_URL = RESULTS_GID ? pubCsv(RESULTS_GID) : "";
 const SCHEDULE_CSV_URL = SCHEDULE_GID ? pubCsv(SCHEDULE_GID) : "";
 const MATCHES_CSV_URL = MATCHES_GID ? pubCsv(MATCHES_GID) : "";
+const STATS_CSV_URL = STATS_GID ? pubCsv(STATS_GID) : "";
 
 const ROUND_NAMES = ["Round 1","Round 2","Round 3","Round 4","Quarter-Final","Semi-Final","Final","Champion"];
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’‘]/g,"'").toLowerCase().replace(/\s+/g," ").trim();
@@ -740,6 +765,83 @@ document.addEventListener("click", e => {
   if (t) showMatch(+t.dataset.match);
 });
 
+/* ---------- 2026 stats (pre-match preview) ---------- */
+let STATS = new Map();
+function readStats(rows) {
+  const out = new Map();
+  const hi = rows.findIndex(r => r.some(c => norm(c) === "player"));
+  if (hi < 0) return out;
+  const H = rows[hi], g = (...n) => col(H, ...n);
+  const C = { name: g("player"), form: g("last 10 matches", "last 10"), rec: g("last 10 record", "record"),
+              avg: g("3-dart avg", "3 dart avg", "3-dart average"), f9: g("first 9 avg", "first 9 average"),
+              co: g("checkout %", "checkout"), mw: g("match win %"), lw: g("leg win %"),
+              t180: g("180s per leg", "180 per leg"), ev: g("events won", "titles") };
+  const v = (r, i) => i >= 0 ? String(r[i] ?? "").trim() : "";
+  for (const r of rows.slice(hi + 1)) {
+    const name = v(r, C.name);
+    if (!name) continue;
+    out.set(canon(name), { form: v(r, C.form).toUpperCase().replace(/[^WLD]/g, ""), rec: v(r, C.rec), avg: v(r, C.avg), f9: v(r, C.f9),
+      co: v(r, C.co), mw: v(r, C.mw), lw: v(r, C.lw), t180: v(r, C.t180),
+      events: v(r, C.ev).split(/\r?\n/).map(x => x.trim()).filter(Boolean) });
+  }
+  return out;
+}
+
+const statBar = (label, l, r) => {
+  const val = s => parseFloat(String(s).replace(/[^0-9.]/g, "")) || 0;
+  const lv = val(l), rv = val(r), tot = lv + rv;
+  const lw = tot ? Math.max(2, Math.min(98, lv / tot * 100)) : 50;
+  const lc = lv > rv ? "lead" : "", rc = rv > lv ? "lead" : "";
+  return `<div class="srow"><div class="sv"><span class="${lc}">${esc(l || "–")}</span><span class="lab">${label}</span><span class="${rc}">${esc(r || "–")}</span></div>
+    <div class="bar"><i class="${lc}" style="width:${lw}%"></i><i class="${rc}" style="width:${100 - lw}%"></i></div></div>`;
+};
+
+function showPreview(a, b, m, level) {
+  const P = n => CUR_BYNAME.get(canon(n)) || { name: n };
+  const pa = P(a), pb = P(b), A = STATS.get(canon(a)) || {}, B = STATS.get(canon(b)) || {};
+  const sd = p => p.seed ? `<span class="sd">(${esc(p.seed)})</span>` : "";
+  const chips = (f, right) => `<span class="form ${right ? "r" : ""}">${(f || "").split("").map(c => `<b class="${c}">${c}</b>`).join("") || "–"}</span>`;
+  const evList = (S, right) => {
+    const ev = S.events || [];
+    const items = ev.length ? ev.map(e => { const [d, ...t] = e.split(/\s+[–-]\s+/); return `<div class="ev">${t.length ? `<span class="dt">${esc(d)}</span> – ${esc(t.join(" – "))}` : esc(e)}</div>`; }).join("")
+                            : `<div class="none">None</div>`;
+    return `<div class="${right ? "tr" : ""}"><div class="cnt">${ev.length} title${ev.length === 1 ? "" : "s"}</div>${items}</div>`;
+  };
+  const when = m ? sessionWhen(m) : (ROUND_WHEN[level] || "");
+  const RSHORT = { "Round 1": "R1", "Round 2": "R2", "Round 3": "R3", "Round 4": "R4", "Quarter-Final": "QF", "Semi-Final": "SF", "Final": "F" };
+  const prevList = name => (MATCHES.byPlayer.get(canon(name)) || []).map(x => {
+    const s = side(x, name), o = P(s.opp);
+    const res = s.won ? `<span class="W">W</span> ${esc(s.me)}–${esc(s.them)}` : s.lost ? `<span class="L">L</span> ${esc(s.me)}–${esc(s.them)}` : `${esc(s.me)}–${esc(s.them)}`;
+    return `<div class="pm" data-match="${x.m}" title="Click for match stats"><span class="rd">${RSHORT[x.round] || ""}</span>
+      <span class="op">${res} vs ${o.seed ? `<span style="color:var(--yellow)">(${esc(o.seed)})</span> ` : ""}${esc(o.name)}</span>
+      <span class="av">${x.avg[s.i] ? `Avg ${esc(x.avg[s.i])}` : ""}${x.t180[s.i] !== "" ? ` · ${esc(x.t180[s.i])}×180` : ""}</span></div>`;
+  }).join("");
+  const pA = prevList(a), pB = prevList(b);
+  const prevHtml = pA || pB ? `<h3>Previous matches</h3><div class="prev"><div>${pA || '<div class="none" style="color:#8fae9c;font-style:italic">No matches yet</div>'}</div><div>${pB || '<div class="none" style="color:#8fae9c;font-style:italic">No matches yet</div>'}</div></div>` : "";
+  document.getElementById("mbody").innerHTML = `
+    <div class="mwhen">${ROUND_LABEL[level] || ""}${m ? ` · Match ${m}` : ""}${when ? ` · ${esc(when)}` : ""} · <span class="pv">Preview</span></div>
+    <div class="mscore">
+      <div class="mp win">${sd(pa)}${flagImg(pa.name)}${esc(pa.name)}</div>
+      <div class="ms vs">vs</div>
+      <div class="mp r win">${esc(pb.name)}${sd(pb)}${flagImg(pb.name).replace('class="fl"', 'class="fl" style="margin:0 0 0 6px"')}</div>
+    </div>
+    ${prevHtml}
+    <h3>2026 season stats</h3>
+    <div class="stats">
+      ${statBar("3-Dart Average", A.avg, B.avg)}${statBar("First 9 Average", A.f9, B.f9)}${statBar("Checkout %", A.co, B.co)}
+      ${statBar("Match Win %", A.mw, B.mw)}${statBar("Leg Win %", A.lw, B.lw)}${statBar("180s per Leg", A.t180, B.t180)}
+      <div class="srow"><div class="sv" style="align-items:center">${chips(A.form)}<span class="lab" style="padding:0 8px">Last 10</span>${chips(B.form, true)}</div>
+        <div class="rec"><span class="${parseInt(A.rec) > parseInt(B.rec) ? "lead" : ""}" style="${parseInt(A.rec) > parseInt(B.rec) ? "color:var(--yellow);font-weight:800" : ""}">${esc(A.rec || "")}</span><span></span><span style="${parseInt(B.rec) > parseInt(A.rec) ? "color:var(--yellow);font-weight:800" : ""}">${esc(B.rec || "")}</span></div></div>
+    </div>
+    <h3>2026 events won</h3>
+    <div class="titles">${evList(A)}${evList(B, true)}</div>`;
+  document.getElementById("modal").hidden = false;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-pa]");
+  if (t) showPreview(t.dataset.pa, t.dataset.pb, +t.dataset.m || 0, +t.dataset.level);
+});
+
 /* ---------- Bracket ---------- */
 // Builds every round from the draw. A player has reached level L if their Wins >= L.
 function buildBracket(byName) {
@@ -809,7 +911,10 @@ function matchBox(match, seed, extraClass = "") {
   const x = match.a && match.b ? MATCHES.byPair.get(pairKey(match.a, match.b)) : null;
   const m = match.m || (x && x.m);
   const tag = `<div class="tag"><span class="mn">${m ? "M" + m : ""}</span><span>${m ? shortWhen(m) : esc(ROUND_WHEN[match.level] || "")}</span></div>`;
-  return `<div class="match ${extraClass} ${x ? "has" : ""}" ${x ? `data-match="${x.m}" title="Click for match stats"` : ""}>${tag}${playerRow(match.a, match, seed, x)}${playerRow(match.b, match, seed, x)}</div>`;
+  const pv = !x && match.a && match.b && STATS.size;
+  const attrs = x ? `data-match="${x.m}" title="Click for match stats"`
+             : pv ? `data-pa="${esc(match.a)}" data-pb="${esc(match.b)}" data-m="${m || ""}" data-level="${match.level}" title="Click for matchup preview"` : "";
+  return `<div class="match ${extraClass} ${x || pv ? "has" : ""}" ${attrs}>${tag}${playerRow(match.a, match, seed, x)}${playerRow(match.b, match, seed, x)}</div>`;
 }
 
 let bracketView = 0;
@@ -931,12 +1036,14 @@ async function getCSV(url) {
 async function load() {
   const msg = document.getElementById("msg");
   try {
-    let pRows, eRows, rRows = null, sRows = null, mRows = null, demo = false;
+    let pRows, eRows, rRows = null, sRows = null, mRows = null, stRows = null, demo = false;
     if (!PLAYERS_CSV_URL || !ENTRIES_CSV_URL) { [pRows, eRows] = [parseCSV(DEMO_PLAYERS), parseCSV(DEMO_ENTRIES)]; demo = true; }
     else [pRows, eRows, rRows, sRows] = await Promise.all([getCSV(PLAYERS_CSV_URL), getCSV(ENTRIES_CSV_URL),
                                                     RESULTS_CSV_URL ? getCSV(RESULTS_CSV_URL) : Promise.resolve(null),
                                                     SCHEDULE_CSV_URL ? getCSV(SCHEDULE_CSV_URL).catch(() => null) : Promise.resolve(null)]);
-    mRows = MATCHES_CSV_URL ? await getCSV(MATCHES_CSV_URL).catch(() => null) : null;
+    [mRows, stRows] = await Promise.all([MATCHES_CSV_URL ? getCSV(MATCHES_CSV_URL).catch(() => null) : null,
+                                         STATS_CSV_URL ? getCSV(STATS_CSV_URL).catch(() => null) : null]);
+    STATS = stRows ? readStats(stRows) : new Map();
     LIVE = sRows ? readLive(sRows) : new Map();
     MATCHES = mRows ? readMatches(mRows) : { byNum: new Map(), byPair: new Map(), byPlayer: new Map() };
 
