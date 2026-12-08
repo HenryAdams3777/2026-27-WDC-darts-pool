@@ -166,9 +166,17 @@
   .hs .ph svg.sil { position:absolute; top:14px; height:100%; width:auto; }
   .hs .side.l .ph img, .hs .side.l .ph svg.sil { left:50%; transform:translateX(-65%); }
   .hs .side.r .ph img, .hs .side.r .ph svg.sil { left:50%; transform:translateX(-35%); }
-  .hs .ph::after { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(rgba(0,52,35,.18) 40%, rgba(6,45,33,.75)); }
-  .hs .nm { position:relative; z-index:1; font-weight:800; font-size:18px; color:var(--white); text-shadow:0 2px 6px rgba(0,0,0,.6); line-height:1.15; }
+  /* one tint layer across the whole banner, so the middle matches the photo sides */
+  .hs { position:relative; }
+  .hs::after { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; background:linear-gradient(rgba(0,52,35,.18) 40%, rgba(6,45,33,.75)); }
+  .hs .nm, .hs .vs { position:relative; z-index:2; }
+  .hs .nm { position:relative; z-index:2; font-weight:800; font-size:18px; color:var(--white); text-shadow:0 2px 6px rgba(0,0,0,.6); line-height:1.15; }
   .hs .nm .sd { color:var(--yellow); font-size:13px; margin:0 4px; }
+  .hs .vs.sc { font-size:44px; color:#b9d3c3; display:flex; gap:8px; align-items:center; }
+  .hs .vs.sc .w { color:var(--yellow); }
+  .hs .vs.sc .cl { font-size:30px; opacity:.6; }
+  .hs .side.lost .nm { color:#b9d3c3; }
+  .hs .side.lost .ph img { filter:grayscale(.6) brightness(.8); }
   .hs .vs { font-family:var(--head); font-style:italic; font-weight:800; font-size:34px; color:var(--yellow); align-self:center; padding:0 6px; text-shadow:0 2px 6px rgba(0,0,0,.6); }
   .mscore .ms.vs { font-size:30px; }
   .form { display:flex; gap:3px; flex-wrap:wrap; }
@@ -770,10 +778,10 @@ function showMatch(m) {
   const status = x.winner ? "" : (x.s1 !== "" ? " · in progress / not final" : "");
   document.getElementById("mbody").innerHTML = `
     <div class="mwhen">${x.round} · Match ${x.m} · ${esc(sessionWhen(x.m))}${status}</div>
-    <div class="mscore">
-      <div class="mp ${w1 ? "win" : ""}">${sd(a)}${flagImg(a.name)}${esc(a.name)}</div>
-      <div class="ms"><span class="${w1 ? "w" : ""}">${esc(x.s1 === "" ? "–" : x.s1)}</span> : <span class="${w2 ? "w" : ""}">${esc(x.s2 === "" ? "–" : x.s2)}</span></div>
-      <div class="mp r ${w2 ? "win" : ""}">${esc(b.name)}${sd(b)}${flagImg(b.name).replace('class="fl"','class="fl" style="margin:0 0 0 6px"')}</div>
+    <div class="hs">
+      <div class="side l ${x.winner && !w1 ? "lost" : ""}">${headshot(a.name)}<div class="nm">${sd(a)}${flagImg(a.name)}${esc(a.name)}</div></div>
+      <div class="vs sc"><span class="${w1 ? "w" : ""}">${esc(x.s1 === "" ? "–" : x.s1)}</span><span class="cl">:</span><span class="${w2 ? "w" : ""}">${esc(x.s2 === "" ? "–" : x.s2)}</span></div>
+      <div class="side r ${x.winner && !w2 ? "lost" : ""}">${headshot(b.name)}<div class="nm">${esc(b.name)}${sd(b)}${flagImg(b.name).replace('class="fl"', 'class="fl" style="margin:0 0 0 6px"')}</div></div>
     </div>
     <h3>Match statistics</h3>
     <div class="stats">${rows || '<div class="mnote">No stats yet.</div>'}</div>
@@ -823,6 +831,12 @@ function readHeadshots(rows) {
   }
   return out;
 }
+const SIL = `<svg class="sil" viewBox="0 0 200 260" fill="none" stroke="#9fb5a8" stroke-width="3" opacity=".55"><circle cx="100" cy="62" r="42"/><path d="M22 260 C22 170 58 128 100 128 C142 128 178 170 178 260"/></svg>`;
+// Headshot (or grey outline) for the photo banner in both popups
+function headshot(n) {
+  const u = HEADSHOTS.get(canon(n));
+  return `<div class="ph">${u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=this.dataset.sil" data-sil='${SIL}'>` : SIL}</div>`;
+}
 let HISTORY = new Map();
 function readHistory(rows) {
   const out = new Map();
@@ -855,9 +869,7 @@ function showPreview(a, b, m, level) {
   const P = n => CUR_BYNAME.get(canon(n)) || { name: n };
   const pa = P(a), pb = P(b), A = STATS.get(canon(a)) || {}, B = STATS.get(canon(b)) || {};
   const sd = p => p.seed ? `<span class="sd">(${esc(p.seed)})</span>` : "";
-  const SIL = `<svg class="sil" viewBox="0 0 200 260" fill="none" stroke="#9fb5a8" stroke-width="3" opacity=".55"><circle cx="100" cy="62" r="42"/><path d="M22 260 C22 170 58 128 100 128 C142 128 178 170 178 260"/></svg>`;
-  const photo = n => { const u = HEADSHOTS.get(canon(n));
-    return `<div class="ph">${u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=this.dataset.sil" data-sil='${SIL}'>` : SIL}</div>`; };
+  const photo = headshot;
   const chips = (f, right) => `<span class="form ${right ? "r" : ""}">${(f || "").split("").map(c => `<b class="${c}">${c}</b>`).join("") || "–"}</span>`;
   const evList = (S, right) => {
     const ev = S.events || [];
@@ -867,7 +879,7 @@ function showPreview(a, b, m, level) {
   };
   const nA = (A.events || []).length, nB = (B.events || []).length;
   const HA = HISTORY.get(canon(a)), HB = HISTORY.get(canon(b));
-  const textRow = (label, l, r, lead) => `<div class="srow"><div class="sv"><span class="${lead < 0 ? "lead" : ""}">${esc(l || "–")}</span><span class="lab">${label}</span><span class="${lead > 0 ? "lead" : ""}">${esc(r || "–")}</span></div></div>`;
+  const textRow = (label, l, r) => `<div class="srow"><div class="sv"><span>${esc(l || "–")}</span><span class="lab">${label}</span><span>${esc(r || "–")}</span></div></div>`;
   const cmp = (x, y) => x > y ? -1 : y > x ? 1 : 0;
   const pct = r => { const p = winPct(r); return p < 0 ? "" : ` (${Math.round(p * 100)}%)`; };
   const histHtml = HA || HB ? `<h3>World Darts Championship history</h3><div class="stats">
@@ -896,11 +908,11 @@ function showPreview(a, b, m, level) {
     ${prevHtml}
     <h3>2026 season</h3>
     <div class="stats">
-      ${statBar("3-Dart Average", A.avg, B.avg)}${statBar("First 9 Average", A.f9, B.f9)}${statBar("Checkout %", A.co, B.co)}
-      ${statBar("Match Win %", A.mw, B.mw)}${statBar("Leg Win %", A.lw, B.lw)}${statBar("180s per Leg", A.t180, B.t180)}
+      ${statBar("3-Dart Average", A.avg, B.avg)}${statBar("First 9 Average", A.f9, B.f9)}${statBar("Checkout %", A.co, B.co)}${statBar("180s per Leg", A.t180, B.t180)}
+      ${statBar("Leg Win %", A.lw, B.lw)}${statBar("Match Win %", A.mw, B.mw)}
       <div class="srow"><div class="sv" style="align-items:center">${chips(A.form)}<span class="lab" style="padding:0 8px">Last 10</span>${chips(B.form, true)}</div>
-        <div class="rec"><span class="${parseInt(A.rec) > parseInt(B.rec) ? "lead" : ""}" style="${parseInt(A.rec) > parseInt(B.rec) ? "color:var(--yellow);font-weight:800" : ""}">${esc(A.rec || "")}</span><span></span><span style="${parseInt(B.rec) > parseInt(A.rec) ? "color:var(--yellow);font-weight:800" : ""}">${esc(B.rec || "")}</span></div></div>
-      <div class="srow evrow"><div class="sv"><span class="${nA > nB ? "lead" : ""}">${nA} title${nA === 1 ? "" : "s"}</span><span class="lab">Events Won</span><span class="${nB > nA ? "lead" : ""}">${nB} title${nB === 1 ? "" : "s"}</span></div>
+        <div class="rec"><span>${esc(A.rec || "")}</span><span></span><span>${esc(B.rec || "")}</span></div></div>
+      <div class="srow evrow"><div class="sv"><span>${nA} title${nA === 1 ? "" : "s"}</span><span class="lab">Events Won</span><span>${nB} title${nB === 1 ? "" : "s"}</span></div>
         <div class="titles">${evList(A)}${evList(B, true)}</div></div>
     </div>
     ${histHtml}`;
