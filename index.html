@@ -225,6 +225,14 @@
   /* Intro: full-screen GIF with rolling credits (once per browser session) */
   #intro { position:fixed; inset:0; z-index:100; background:#000; overflow:hidden; cursor:pointer; transition:opacity .5s ease; }
   #intro video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  #intro canvas { position:absolute; inset:-60px; width:calc(100% + 120px); height:calc(100% + 120px); filter:blur(28px) brightness(.4) saturate(.9); }
+  /* Wide screens: zoom out part way (clip about 1.5x as wide as the screen is tall, top and bottom trimmed),
+     with blurry hazy black edges either side */
+  @media (min-aspect-ratio: 3/2) {
+    #intro video { left:50%; right:auto; width:150vh; transform:translateX(-50%); object-fit:cover;
+                   -webkit-mask-image:linear-gradient(to right, transparent, #000 9%, #000 91%, transparent);
+                           mask-image:linear-gradient(to right, transparent, #000 9%, #000 91%, transparent); }
+  }
   #intro::after { content:""; position:absolute; inset:0; background:rgba(0,0,0,.25); }
   #intro .skip { position:absolute; bottom:18px; left:0; right:0; z-index:1; text-align:center; color:rgba(255,255,255,.7); font-size:13px; letter-spacing:.05em; }
   #intro.out { opacity:0; pointer-events:none; }
@@ -258,7 +266,7 @@
 </style>
 </head>
 <body>
-<div id="intro"><video muted playsinline preload="auto"></video><div class="skip">Tap to skip</div>
+<div id="intro"><canvas width="96" height="54"></canvas><video muted playsinline preload="auto"></video><div class="skip">Tap to skip</div>
   <div class="tap"><div>Tap to enter<br>the Ally Pally<small>▶ Tap anywhere</small></div></div></div>
 <script>
 // Intro, once per browser session:
@@ -332,10 +340,16 @@
     setTimeout(() => fly.classList.add("gold"), HEADER_MS - 120);
     setTimeout(() => finish(true), HEADER_MS - 50);
   };
+  const bg = el.querySelector("canvas"), bgc = bg.getContext("2d");
+  const drawBg = () => {                         // blurred, darkened copy of the clip behind it (fills the screen edges)
+    const cw = bg.width, ch = bg.height, s = Math.max(cw / 330, ch / 330);
+    try { bgc.drawImage(vid, (cw - 330 * s) / 2, (ch - 330 * s) / 2, 330 * s, 330 * s); } catch (e) {}
+  };
   const once = (k, at, fn, t) => { if (!fired[k] && t >= at) { fired[k] = true; fn(); } };
   const tick = () => {
     if (finished) return;
     const t = vid.currentTime;
+    drawBg();
     once("hi", HEADER_IN, headerIn, t);
     once("h", HEADER_AT, rollHeader, t);
     requestAnimationFrame(tick);
