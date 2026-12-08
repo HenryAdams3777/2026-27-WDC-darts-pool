@@ -191,7 +191,8 @@
   b.wl { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-right:6px; font-size:10.5px; font-weight:800; color:#fff; vertical-align:1px; border-radius:2px; }
   b.wl.W { background:#2e8b57; } b.wl.L { background:#a33a3a; }
   /* Recent matches */
-  .recent .cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .recent .cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  .recent .who { font-size:12px; font-weight:800; color:var(--yellow); text-transform:uppercase; letter-spacing:.04em; padding:2px 0 4px; border-bottom:1px solid rgba(255,255,255,.15); }
   .recent .rm { padding:6px 0; border-bottom:1px solid rgba(255,255,255,.08); }
   .recent .rm[data-match] { cursor:pointer; } .recent .rm[data-match]:hover { background:var(--mid); }
   .recent .rm .top { font-size:13.5px; color:#dfeee5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -201,6 +202,12 @@
   .recent .r .rm .top { direction:ltr; }
   .recent .rm.more { display:none; } .recent.open .rm.more { display:block; }
   .recent .none { color:#8fae9c; font-style:italic; padding:6px 0; }
+  /* Phones: one player per block, stacked, everything left-aligned */
+  @media (max-width: 600px) {
+    .recent .cols { grid-template-columns:minmax(0,1fr); gap:14px; }
+    .recent .r { text-align:left; }
+    .recent .rm .top { white-space:normal; }
+  }
   .recent .moreBtn { display:block; margin:10px auto 2px; background:none; border:1px solid var(--yellow); color:var(--yellow); font:inherit; font-size:12.5px;
                      font-weight:700; padding:4px 14px; cursor:pointer; border-radius:3px; }
   .recent .moreBtn .c { display:none; } .recent.open .moreBtn .o { display:none; } .recent.open .moreBtn .c { display:inline; }
@@ -1086,8 +1093,9 @@ const shortEvent = e => String(e || "").replace(/players championship finals/i, 
 function recentSection(a, b) {
   const col = (name, right) => {
     const list = playerMatches(name).slice(0, 20);
-    if (!list.length) return `<div class="${right ? "r" : ""}"><div class="none">No matches found</div></div>`;
-    return `<div class="${right ? "r" : ""}">` + list.map((x, i) => {
+    const who = `<div class="who">${esc(name)}</div>`;
+    if (!list.length) return `<div class="${right ? "r" : ""}">${who}<div class="none">No matches found</div></div>`;
+    return `<div class="${right ? "r" : ""}">${who}` + list.map((x, i) => {
       const me = parseInt(x.me, 10), them = parseInt(x.them, 10);
       const meta = [x.when ? fmtH2HDate("", x.when).replace(/, \d{4}$/, "") : x.date, shortEvent(x.event), ROUND_ABBR(x.round)].filter(Boolean).join(" · ");
       return `<div class="rm ${i >= 5 ? "more" : ""}" ${x.m ? `data-match="${x.m}" title="Click for match stats"` : ""}>
