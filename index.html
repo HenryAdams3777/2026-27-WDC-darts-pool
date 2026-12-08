@@ -245,6 +245,10 @@
   .hdr-fly { position:fixed !important; z-index:102; margin:0 !important; box-sizing:border-box; background:none !important; border-color:transparent !important;
              pointer-events:none; will-change:transform; text-shadow:0 3px 12px rgba(0,0,0,.7); }
   .hdr-fly { opacity:0; transition:opacity .9s ease; } .hdr-fly.on { opacity:1; }
+  .intro-top { position:fixed; left:0; right:0; top:12vh; z-index:102; text-align:center; pointer-events:none; opacity:0; transition:opacity .9s ease;
+               font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:#fff; font-size:clamp(24px, 4.5vw, 46px);
+               letter-spacing:.03em; text-shadow:0 3px 12px rgba(0,0,0,.7); }
+  .intro-top.on { opacity:1; }
   .hdr-fly .k, .hdr-fly .s, .hdr-fly h1 { color:#fff !important; transition:color .4s ease; }
   .hdr-fly.gold h1 { color:var(--yellow) !important; }
   .hdr-fly.gold .k, .hdr-fly.gold .s { color:var(--white) !important; }
@@ -279,7 +283,7 @@
   music.preload = "auto";
   vid.src = "intro.mp4";
   vid.defaultPlaybackRate = vid.playbackRate = SPEED;
-  let extras = [], finished = false, playing = false, welcome = null, fly = null, fired = {};
+  let extras = [], finished = false, playing = false, welcome = null, fly = null, top = null, fired = {};
   const fadeMusic = (ms) => {                    // volume fades where the browser allows it; the file itself also fades out at its end
     const v0 = music.volume, t0 = performance.now();
     const step = () => { const k = Math.min(1, (performance.now() - t0) / ms);
@@ -312,12 +316,17 @@
     fly.dataset.dy = (window.innerHeight / 2 - r.top - r.height / 2);
     fly.style.transform = `translateY(${fly.dataset.dy}px)`;
     document.body.appendChild(fly); extras.push(fly);
+    top = document.createElement("div");          // "Welcome to the" at the top of the clip
+    top.className = "intro-top"; top.textContent = "Welcome to the";
+    document.body.appendChild(top); extras.push(top);
     fly.getBoundingClientRect();
-    fly.classList.add("on");
+    fly.classList.add("on"); top.classList.add("on");
   };
   const rollHeader = () => {                     // ...and follows his hand up to its spot at the top
     if (!fly) headerIn();
     if (!fly) return finish(true);
+    if (top) top.animate([{ transform: "translateY(0)" }, { transform: `translateY(${-(top.getBoundingClientRect().bottom + 20)}px)` }],
+                         { duration: HEADER_MS * 0.8, easing: "cubic-bezier(.45,.05,.3,1)", fill: "forwards" });   // slides out through the top
     fly.animate([{ transform: `translateY(${fly.dataset.dy}px)` }, { transform: "translateY(0)" }],
                 { duration: HEADER_MS, easing: "cubic-bezier(.45,.05,.3,1)", fill: "forwards" });
     setTimeout(() => fly.classList.add("gold"), HEADER_MS - 120);
