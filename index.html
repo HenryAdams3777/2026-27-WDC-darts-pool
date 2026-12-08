@@ -222,10 +222,96 @@
   .sess li.has { cursor:pointer; }
   .sess li.has:hover { background:rgba(244,236,59,.12); }
   .sess li .scr { color:var(--yellow); font-weight:800; font-variant-numeric:tabular-nums; }
+  /* Intro: full-screen GIF with rolling credits (once per browser session) */
+  #intro { position:fixed; inset:0; z-index:100; background:#000; overflow:hidden; cursor:pointer; transition:opacity .5s ease; }
+  #intro video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  #intro::after { content:""; position:absolute; inset:0; background:rgba(0,0,0,.25); }
+  #intro .skip { position:absolute; bottom:18px; left:0; right:0; z-index:1; text-align:center; color:rgba(255,255,255,.7); font-size:13px; letter-spacing:.05em; }
+  #intro.out { opacity:0; pointer-events:none; }
+  /* "Welcome to the Ally Pally": heavy italic slab in red, with horizontal speed-line cuts */
+  .roll-welcome { position:fixed; left:0; right:0; top:50%; z-index:101; text-align:center; pointer-events:none;
+                  transform:translateY(-50%); opacity:0; transition:opacity .9s ease; filter:drop-shadow(0 4px 14px rgba(0,0,0,.85)); }
+  .roll-welcome.on { opacity:1; }
+  .roll-welcome span { display:inline-block; white-space:nowrap; font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase;
+                       color:#fff; font-size:clamp(22px, 6vw, 62px); line-height:1; letter-spacing:.01em; }   /* same font + size as the header title */
+  /* Header text rolling up, then settling into place */
+  .hdr-fly { position:fixed !important; z-index:102; margin:0 !important; box-sizing:border-box; background:none !important; border-color:transparent !important;
+             pointer-events:none; will-change:transform; text-shadow:0 3px 12px rgba(0,0,0,.7); }
+  .hdr-fly .k, .hdr-fly .s, .hdr-fly h1 { color:#fff !important; transition:color .4s ease; }
+  .hdr-fly.gold h1 { color:var(--yellow) !important; }
+  .hdr-fly.gold .k, .hdr-fly.gold .s { color:var(--white) !important; }
+  body.intro .hdr:not(.hdr-fly) > * { visibility:hidden; }
+
   .break { color:#b9d3c3; font-size:13px; margin:0 0 18px; padding:8px 12px; border:1px dashed #3fae5a; }
 </style>
 </head>
 <body>
+<div id="intro" hidden><video muted playsinline preload="auto"></video><div class="skip">Tap to skip</div></div>
+<script>
+// Intro, once per browser session (tap, click or any key skips). The clip is intro.mp4 (made from the GIF) so the
+// words can be timed to the exact moment in the clip:
+//  · "Welcome to the Ally Pally" fades in (white, centred) and fades out
+//  · he points to the crowd (~6.0s), drops his arm and lifts it (~6.8–7.0s): the header text shoots up from the
+//    bottom with the lift, turns yellow, and the clip fades into the home page just before the camera cut (~7.05s)
+(function () {
+  const SPEED = 0.75;                            // clip playback speed (1 = normal, 0.75 = 25% slower)
+  const WELCOME_AT = 1.5, WELCOME_OUT = 4.0;     // seconds into the clip (clip time, so these stay in sync at any speed)
+  const HEADER_AT = 6.76, HEADER_MS = 850;       // header text starts rising at 6.76s (clip time) and takes 0.85s (real time)
+  // The clip (intro.mp4) is trimmed to end on the arm-up frame, just before the camera cut. It plays right to the end,
+  // holds that last frame until the header text has landed, then fades (0.5s) into the home page.
+  const el = document.getElementById("intro"), vid = el.querySelector("video");
+  let seen = false;
+  try { seen = sessionStorage.getItem("introSeen") === "1"; sessionStorage.setItem("introSeen", "1"); } catch (e) {}
+  if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.remove(); return; }
+  document.body.classList.add("intro");
+  el.hidden = false;
+  let extras = [], finished = false, welcome = null, fired = {};
+  const finish = (fade) => {
+    if (finished) return; finished = true;
+    el.classList.add("out");
+    const cleanup = () => { document.body.classList.remove("intro"); el.remove(); extras.forEach(x => x.remove()); };
+    if (fade) setTimeout(cleanup, 520); else cleanup();
+  };
+  const showWelcome = () => {
+    welcome = document.createElement("div");
+    welcome.className = "roll-welcome";
+    welcome.innerHTML = "<span>Welcome to the Ally Pally</span>";
+    document.body.appendChild(welcome); extras.push(welcome);
+    welcome.getBoundingClientRect();
+    welcome.classList.add("on");
+  };
+  const rollHeader = () => {
+    const hdr = document.querySelector(".hdr");
+    if (!hdr) return finish(true);
+    const r = hdr.getBoundingClientRect();
+    const fly = hdr.cloneNode(true);
+    fly.classList.add("hdr-fly");
+    Object.assign(fly.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    document.body.appendChild(fly); extras.push(fly);
+    const d = window.innerHeight - r.top;          // start just below the screen
+    fly.animate([{ transform: `translateY(${d}px)` }, { transform: "translateY(0)" }],
+                { duration: HEADER_MS, easing: "cubic-bezier(.3,.75,.35,1)", fill: "forwards" });   // fast, then settles
+    setTimeout(() => fly.classList.add("gold"), HEADER_MS - 120);
+    setTimeout(() => finish(true), HEADER_MS - 50);
+  };
+  const once = (k, at, fn, t) => { if (!fired[k] && t >= at) { fired[k] = true; fn(); } };
+  const tick = () => {
+    if (finished) return;
+    const t = vid.currentTime;
+    once("w", WELCOME_AT, showWelcome, t);
+    once("wo", WELCOME_OUT, () => welcome && welcome.classList.remove("on"), t);
+    once("h", HEADER_AT, rollHeader, t);
+    requestAnimationFrame(tick);
+  };
+  vid.addEventListener("error", () => finish(false), { once: true });
+  vid.src = "intro.mp4";
+  vid.defaultPlaybackRate = vid.playbackRate = SPEED;
+  vid.play().then(() => requestAnimationFrame(tick)).catch(() => finish(false));
+  setTimeout(() => { if (!finished && vid.currentTime === 0) finish(false); }, 5000);   // don't hold the page if the clip can't play
+  el.addEventListener("click", () => finish(false));
+  addEventListener("keydown", () => finish(false), { once: true });
+})();
+</script>
 <div class="wrap">
   <div class="hdr"><div class="k">2026/27 Paddy Power</div><h1>World Darts Championship</h1><div class="s">Pool</div></div>
   <div class="sub" id="updated">Loading…</div>
