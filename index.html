@@ -228,6 +228,13 @@
   #intro::after { content:""; position:absolute; inset:0; background:rgba(0,0,0,.25); }
   #intro .skip { position:absolute; bottom:18px; left:0; right:0; z-index:1; text-align:center; color:rgba(255,255,255,.7); font-size:13px; letter-spacing:.05em; }
   #intro.out { opacity:0; pointer-events:none; }
+  #intro .tap { position:absolute; inset:0; z-index:3; background:#000; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px;
+                font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:#fff; font-size:clamp(26px, 6vw, 56px); line-height:1.05;
+                transition:opacity .5s ease; }
+  #intro .tap small { display:block; margin-top:14px; font-family:inherit; font-size:.38em; letter-spacing:.14em; color:var(--yellow); animation:tapPulse 1.6s ease-in-out infinite; }
+  #intro.playing .tap { opacity:0; pointer-events:none; }
+  #intro .skip { opacity:0; transition:opacity .4s ease; } #intro.playing .skip { opacity:1; }
+  @keyframes tapPulse { 50% { opacity:.35; } }
   /* "Welcome to the Ally Pally": heavy italic slab in red, with horizontal speed-line cuts */
   .roll-welcome { position:fixed; left:0; right:0; top:50%; z-index:101; text-align:center; pointer-events:none;
                   transform:translateY(-50%); opacity:0; transition:opacity .9s ease; filter:drop-shadow(0 4px 14px rgba(0,0,0,.85)); }
@@ -237,6 +244,7 @@
   /* Header text rolling up, then settling into place */
   .hdr-fly { position:fixed !important; z-index:102; margin:0 !important; box-sizing:border-box; background:none !important; border-color:transparent !important;
              pointer-events:none; will-change:transform; text-shadow:0 3px 12px rgba(0,0,0,.7); }
+  .hdr-fly { opacity:0; transition:opacity .9s ease; } .hdr-fly.on { opacity:1; }
   .hdr-fly .k, .hdr-fly .s, .hdr-fly h1 { color:#fff !important; transition:color .4s ease; }
   .hdr-fly.gold h1 { color:var(--yellow) !important; }
   .hdr-fly.gold .k, .hdr-fly.gold .s { color:var(--white) !important; }
@@ -246,29 +254,43 @@
 </style>
 </head>
 <body>
-<div id="intro" hidden><video muted playsinline preload="auto"></video><div class="skip">Tap to skip</div></div>
+<div id="intro"><video muted playsinline preload="auto"></video><div class="skip">Tap to skip</div>
+  <div class="tap"><div>Tap to enter<br>the Ally Pally<small>▶ Tap anywhere</small></div></div></div>
 <script>
-// Intro, once per browser session (tap, click or any key skips). The clip is intro.mp4 (made from the GIF) so the
-// words can be timed to the exact moment in the clip:
-//  · "Welcome to the Ally Pally" fades in (white, centred) and fades out
-//  · he points to the crowd (~6.0s), drops his arm and lifts it (~6.8–7.0s): the header text shoots up from the
-//    bottom with the lift, turns yellow, and the clip fades into the home page just before the camera cut (~7.05s)
+// Intro, once per browser session:
+//  · black "Tap to enter the Ally Pally" screen (the tap lets the browser play the music)
+//  · then the clip (intro.mp4, slowed) and music (intro.mp3, a 12s cut of the song starting 5s in, fading out by its end) start together
+//  · the header text fades in in the centre, holds, then rises to the top with his arm flick, turns yellow,
+//    and the clip fades into the home page while the music fades away
+// Tap, click or any key during the clip skips it.
 (function () {
-  const SPEED = 0.75;                            // clip playback speed (1 = normal, 0.75 = 25% slower)
-  const WELCOME_AT = 1.5, WELCOME_OUT = 4.0;     // seconds into the clip (clip time, so these stay in sync at any speed)
-  const HEADER_AT = 6.76, HEADER_MS = 850;       // header text starts rising at 6.76s (clip time) and takes 0.85s (real time)
-  // The clip (intro.mp4) is trimmed to end on the arm-up frame, just before the camera cut. It plays right to the end,
-  // holds that last frame until the header text has landed, then fades (0.5s) into the home page.
+  const SPEED = 0.75;                            // clip playback speed (1 = normal)
+  // times below are seconds into the clip (clip time), so they stay in sync at any speed
+  const HEADER_IN = 2.0;                         // header text fades in, centred
+  const HEADER_AT = 6.76, HEADER_MS = 850;       // header text rises to the top with his arm (0.85s real time)
+  // The clip ends on the arm-up frame just before the camera cut, holds it until the header has landed, then fades (0.5s).
   const el = document.getElementById("intro"), vid = el.querySelector("video");
   let seen = false;
   try { seen = sessionStorage.getItem("introSeen") === "1"; sessionStorage.setItem("introSeen", "1"); } catch (e) {}
   if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.remove(); return; }
   document.body.classList.add("intro");
   el.hidden = false;
-  let extras = [], finished = false, welcome = null, fired = {};
+  const music = new Audio("intro.mp3");
+  music.preload = "auto";
+  vid.src = "intro.mp4";
+  vid.defaultPlaybackRate = vid.playbackRate = SPEED;
+  let extras = [], finished = false, playing = false, welcome = null, fly = null, fired = {};
+  const fadeMusic = (ms) => {                    // volume fades where the browser allows it; the file itself also fades out at its end
+    const v0 = music.volume, t0 = performance.now();
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / ms);
+      try { music.volume = v0 * (1 - k); } catch (e) {}
+      if (k < 1) requestAnimationFrame(step); else music.pause(); };
+    requestAnimationFrame(step);
+  };
   const finish = (fade) => {
     if (finished) return; finished = true;
     el.classList.add("out");
+    if (!fade) fadeMusic(400);                   // skipped: quick fade. Otherwise the music runs on and fades out by itself.
     const cleanup = () => { document.body.classList.remove("intro"); el.remove(); extras.forEach(x => x.remove()); };
     if (fade) setTimeout(cleanup, 520); else cleanup();
   };
@@ -280,17 +302,24 @@
     welcome.getBoundingClientRect();
     welcome.classList.add("on");
   };
-  const rollHeader = () => {
+  const headerIn = () => {                       // header text appears in the centre of the screen
     const hdr = document.querySelector(".hdr");
-    if (!hdr) return finish(true);
+    if (!hdr) return;
     const r = hdr.getBoundingClientRect();
-    const fly = hdr.cloneNode(true);
+    fly = hdr.cloneNode(true);
     fly.classList.add("hdr-fly");
     Object.assign(fly.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+    fly.dataset.dy = (window.innerHeight / 2 - r.top - r.height / 2);
+    fly.style.transform = `translateY(${fly.dataset.dy}px)`;
     document.body.appendChild(fly); extras.push(fly);
-    const d = window.innerHeight - r.top;          // start just below the screen
-    fly.animate([{ transform: `translateY(${d}px)` }, { transform: "translateY(0)" }],
-                { duration: HEADER_MS, easing: "cubic-bezier(.3,.75,.35,1)", fill: "forwards" });   // fast, then settles
+    fly.getBoundingClientRect();
+    fly.classList.add("on");
+  };
+  const rollHeader = () => {                     // ...and follows his hand up to its spot at the top
+    if (!fly) headerIn();
+    if (!fly) return finish(true);
+    fly.animate([{ transform: `translateY(${fly.dataset.dy}px)` }, { transform: "translateY(0)" }],
+                { duration: HEADER_MS, easing: "cubic-bezier(.45,.05,.3,1)", fill: "forwards" });
     setTimeout(() => fly.classList.add("gold"), HEADER_MS - 120);
     setTimeout(() => finish(true), HEADER_MS - 50);
   };
@@ -298,18 +327,19 @@
   const tick = () => {
     if (finished) return;
     const t = vid.currentTime;
-    once("w", WELCOME_AT, showWelcome, t);
-    once("wo", WELCOME_OUT, () => welcome && welcome.classList.remove("on"), t);
+    once("hi", HEADER_IN, headerIn, t);
     once("h", HEADER_AT, rollHeader, t);
     requestAnimationFrame(tick);
   };
+  const begin = () => {
+    if (playing) return; playing = true;
+    el.classList.add("playing");
+    music.play().catch(() => {});                // if music can't play, the intro still runs silently
+    vid.play().then(() => requestAnimationFrame(tick)).catch(() => finish(false));
+  };
   vid.addEventListener("error", () => finish(false), { once: true });
-  vid.src = "intro.mp4";
-  vid.defaultPlaybackRate = vid.playbackRate = SPEED;
-  vid.play().then(() => requestAnimationFrame(tick)).catch(() => finish(false));
-  setTimeout(() => { if (!finished && vid.currentTime === 0) finish(false); }, 5000);   // don't hold the page if the clip can't play
-  el.addEventListener("click", () => finish(false));
-  addEventListener("keydown", () => finish(false), { once: true });
+  el.addEventListener("click", () => playing ? finish(false) : begin());
+  addEventListener("keydown", () => playing ? finish(false) : begin());
 })();
 </script>
 <div class="wrap">
