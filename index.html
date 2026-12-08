@@ -162,10 +162,11 @@
   .hs .side { position:relative; height:170px; display:flex; align-items:flex-end; padding:0 14px 12px; }
   .hs .side.r { justify-content:flex-end; text-align:right; }
   .hs .ph { position:absolute; inset:0; overflow:hidden; }
-  .hs .ph img { position:absolute; bottom:0; height:112%; width:auto; max-width:none; }
-  .hs .side.l .ph img { left:50%; transform:translateX(-65%); }
-  .hs .side.r .ph img { left:50%; transform:translateX(-35%); }
-  .hs .ph::after { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(rgba(0,52,35,.45), rgba(6,45,33,.88)); }
+  .hs .ph img { position:absolute; top:6px; height:160%; width:auto; max-width:none; }   /* head fully visible, lower body cropped */
+  .hs .ph svg.sil { position:absolute; top:14px; height:100%; width:auto; }
+  .hs .side.l .ph img, .hs .side.l .ph svg.sil { left:50%; transform:translateX(-65%); }
+  .hs .side.r .ph img, .hs .side.r .ph svg.sil { left:50%; transform:translateX(-35%); }
+  .hs .ph::after { content:""; position:absolute; inset:0; z-index:1; background:linear-gradient(rgba(0,52,35,.18) 40%, rgba(6,45,33,.75)); }
   .hs .nm { position:relative; z-index:1; font-weight:800; font-size:18px; color:var(--white); text-shadow:0 2px 6px rgba(0,0,0,.6); line-height:1.15; }
   .hs .nm .sd { color:var(--yellow); font-size:13px; margin:0 4px; }
   .hs .vs { font-family:var(--head); font-style:italic; font-weight:800; font-size:34px; color:var(--yellow); align-self:center; padding:0 6px; text-shadow:0 2px 6px rgba(0,0,0,.6); }
@@ -854,7 +855,9 @@ function showPreview(a, b, m, level) {
   const P = n => CUR_BYNAME.get(canon(n)) || { name: n };
   const pa = P(a), pb = P(b), A = STATS.get(canon(a)) || {}, B = STATS.get(canon(b)) || {};
   const sd = p => p.seed ? `<span class="sd">(${esc(p.seed)})</span>` : "";
-  const photo = n => { const u = HEADSHOTS.get(canon(n)); return `<div class="ph">${u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</div>`; };
+  const SIL = `<svg class="sil" viewBox="0 0 200 260" fill="none" stroke="#9fb5a8" stroke-width="3" opacity=".55"><circle cx="100" cy="62" r="42"/><path d="M22 260 C22 170 58 128 100 128 C142 128 178 170 178 260"/></svg>`;
+  const photo = n => { const u = HEADSHOTS.get(canon(n));
+    return `<div class="ph">${u ? `<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML=this.dataset.sil" data-sil='${SIL}'>` : SIL}</div>`; };
   const chips = (f, right) => `<span class="form ${right ? "r" : ""}">${(f || "").split("").map(c => `<b class="${c}">${c}</b>`).join("") || "–"}</span>`;
   const evList = (S, right) => {
     const ev = S.events || [];
@@ -897,7 +900,7 @@ function showPreview(a, b, m, level) {
       ${statBar("Match Win %", A.mw, B.mw)}${statBar("Leg Win %", A.lw, B.lw)}${statBar("180s per Leg", A.t180, B.t180)}
       <div class="srow"><div class="sv" style="align-items:center">${chips(A.form)}<span class="lab" style="padding:0 8px">Last 10</span>${chips(B.form, true)}</div>
         <div class="rec"><span class="${parseInt(A.rec) > parseInt(B.rec) ? "lead" : ""}" style="${parseInt(A.rec) > parseInt(B.rec) ? "color:var(--yellow);font-weight:800" : ""}">${esc(A.rec || "")}</span><span></span><span style="${parseInt(B.rec) > parseInt(A.rec) ? "color:var(--yellow);font-weight:800" : ""}">${esc(B.rec || "")}</span></div></div>
-      <div class="srow evrow"><div class="sv"><span class="${nA > nB ? "lead" : ""}">${nA}</span><span class="lab">Events Won</span><span class="${nB > nA ? "lead" : ""}">${nB}</span></div>
+      <div class="srow evrow"><div class="sv"><span class="${nA > nB ? "lead" : ""}">${nA} title${nA === 1 ? "" : "s"}</span><span class="lab">Events Won</span><span class="${nB > nA ? "lead" : ""}">${nB} title${nB === 1 ? "" : "s"}</span></div>
         <div class="titles">${evList(A)}${evList(B, true)}</div></div>
     </div>
     ${histHtml}`;
