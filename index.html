@@ -95,6 +95,25 @@
   :root { --bk-line:#36b27a; --bk-tag:#0b6959; --bk-div:#9dc5be; --bk-set:#e4f1e8; --bk-setnum:#80a494; }
   .round h3 { margin:0 0 8px; font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow);
               font-size:16px; letter-spacing:.05em; text-align:center; background:var(--bk-tag); border:2px solid var(--bk-line); padding:3px 0 1px; }
+  /* Full bracket (all 128 players on one screen) */
+  .fullwrap { overflow:hidden; padding:4px 0 10px; }
+  .fullb { position:relative; display:flex; gap:14px; transform-origin:top left; width:max-content; }
+  .fullb svg.flines { position:absolute; left:0; top:0; pointer-events:none; }
+  .fullb .fcol { position:relative; z-index:1; }
+  .fcol { display:flex; flex-direction:column; width:114px; }
+  .fcol.fmid { width:140px; }
+  .fcol h4 { margin:0 0 4px; text-align:center; font-family:var(--head); font-style:italic; font-weight:800; color:var(--yellow); font-size:13px; text-transform:uppercase; }
+  .fcol .slots { display:flex; flex-direction:column; justify-content:space-around; flex:1; gap:3px; }
+  .fcol.fmid .slots { justify-content:center; }
+  .match.mini { font-size:10.5px; border-width:1px; }
+  .match.mini .tag { display:none; }
+  .match.mini .pl { min-height:14px; }
+  .match.mini .pl + .pl { border-top-width:1px; }
+  .match.mini .pl .seed { width:17px; font-size:9px; }
+  .match.mini .pl .nm { padding:1px 4px; font-weight:600; }
+  .match.mini .pl .sc { width:15px; font-size:11px; }
+  .match.mini img.fl { width:12px; height:8px; margin-right:3px; }
+  .fchamp { margin-top:8px; text-align:center; font-family:var(--head); font-style:italic; font-weight:800; color:var(--yellow); font-size:15px; text-transform:uppercase; }
   .round .slots { display:flex; flex-direction:column; justify-content:space-around; flex:1; gap:10px; }
   .match { border:2px solid var(--bk-line); background:var(--bk-tag); font-size:14px; }
   .match .tag { display:flex; justify-content:space-between; gap:8px; font-size:10.5px; font-weight:800; color:#d8ecdf; padding:1px 7px 2px;
@@ -193,20 +212,20 @@
   /* Recent matches */
   .recent .cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
   .recent .who { font-size:12px; font-weight:800; color:var(--yellow); text-transform:uppercase; letter-spacing:.04em; padding:2px 0 4px; border-bottom:1px solid rgba(255,255,255,.15); }
-  .recent .rm { padding:6px 0; border-bottom:1px solid rgba(255,255,255,.08); }
+  /* each match is a row on an invisible grid: W/L | score | opponent (+ date/event below) | average */
+  .recent .rm { display:grid; grid-template-columns:22px 44px minmax(0,1fr) 46px; column-gap:4px; align-items:baseline; padding:5px 0; }
   .recent .rm[data-match] { cursor:pointer; } .recent .rm[data-match]:hover { background:var(--mid); }
-  .recent .rm .top { font-size:13.5px; color:#dfeee5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .recent .rm .sc { font-weight:800; font-variant-numeric:tabular-nums; }
-  .recent .rm .meta { font-size:11.5px; color:#b9d3c3; margin-top:2px; }
-  .recent .r { text-align:right; }
-  .recent .r .rm .top { direction:ltr; }
+  .recent .rm .c-wl b.wl { margin-right:0; }
+  .recent .rm .sc { font-weight:800; font-size:13.5px; color:#dfeee5; font-variant-numeric:tabular-nums; }
+  .recent .rm .op { font-size:13.5px; color:#dfeee5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .recent .rm .av { font-size:13px; color:#dfeee5; text-align:right; font-variant-numeric:tabular-nums; }
+  .recent .rm .meta { grid-column:3 / 5; font-size:11.5px; color:#b9d3c3; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .recent .r { text-align:left; }
   .recent .rm.more { display:none; } .recent.open .rm.more { display:block; }
   .recent .none { color:#8fae9c; font-style:italic; padding:6px 0; }
   /* Phones: one player per block, stacked, everything left-aligned */
   @media (max-width: 600px) {
     .recent .cols { grid-template-columns:minmax(0,1fr); gap:14px; }
-    .recent .r { text-align:left; }
-    .recent .rm .top { white-space:normal; }
   }
   .recent .moreBtn { display:block; margin:10px auto 2px; background:none; border:1px solid var(--yellow); color:var(--yellow); font:inherit; font-size:12.5px;
                      font-weight:700; padding:4px 14px; cursor:pointer; border-radius:3px; }
@@ -1098,9 +1117,11 @@ function recentSection(a, b) {
     return `<div class="${right ? "r" : ""}">${who}` + list.map((x, i) => {
       const me = parseInt(x.me, 10), them = parseInt(x.them, 10);
       const meta = [x.when ? fmtH2HDate("", x.when).replace(/, \d{4}$/, "") : x.date, shortEvent(x.event), ROUND_ABBR(x.round)].filter(Boolean).join(" · ");
+      const avg = parseFloat(String(x.avg).replace(/[^0-9.]/g, ""));
       return `<div class="rm ${i >= 5 ? "more" : ""}" ${x.m ? `data-match="${x.m}" title="Click for match stats"` : ""}>
-        <div class="top">${wl(me, them)}<span class="sc">${esc(x.me)}–${esc(x.them)}</span> <span class="op">vs ${esc(x.opp)}</span></div>
-        <div class="meta">${esc(meta)}${x.avg ? ` · <span style="white-space:nowrap">Avg ${esc(x.avg)}</span>` : ""}</div></div>`;
+        <span class="c-wl">${wl(me, them)}</span><span class="sc">${esc(x.me)}–${esc(x.them)}</span>
+        <span class="op">vs ${esc(x.opp)}</span><span class="av">${isNaN(avg) ? "" : avg.toFixed(2)}</span>
+        <span class="meta">${esc(meta)}</span></div>`;
     }).join("") + `</div>`;
   };
   const more = playerMatches(a).length > 5 || playerMatches(b).length > 5;
@@ -1281,11 +1302,11 @@ function nextMatch(name, rounds, byName) {
   return { round: ROUND_LABEL[level], opp: opp || "TBD", when };
 }
 
-function playerRow(name, match, seed, x) {
+function playerRow(name, match, seed, x, mini) {
   if (!name) return `<div class="pl tbd"><span class="seed"></span><span class="nm">TBD</span><span class="sc"></span></div>`;
   const cls = match.winner ? (match.winner === name ? "win" : (match.decided ? "lose" : "")) : "";
   const sc = x ? side(x, name).me : "";
-  return `<div class="pl ${cls}"><span class="seed">${esc(seed(name))}</span><span class="nm">${flagImg(name)}${esc(name)}</span><span class="sc">${esc(sc)}</span></div>`;
+  return `<div class="pl ${cls}"><span class="seed">${esc(seed(name))}</span><span class="nm" title="${esc(name)}">${flagImg(name)}${esc(mini ? lastName(name) : name)}</span><span class="sc">${esc(sc)}</span></div>`;
 }
 
 function matchBox(match, seed, extraClass = "") {
@@ -1295,21 +1316,38 @@ function matchBox(match, seed, extraClass = "") {
   const pv = !x && match.a && match.b && STATS.size;
   const attrs = x ? `data-match="${x.m}" title="Click for match stats"`
              : pv ? `data-pa="${esc(match.a)}" data-pb="${esc(match.b)}" data-m="${m || ""}" data-level="${match.level}" title="Click for matchup preview"` : "";
-  return `<div class="match ${extraClass} ${x || pv ? "has" : ""}" ${attrs}>${tag}${playerRow(match.a, match, seed, x)}${playerRow(match.b, match, seed, x)}</div>`;
+  return `<div class="match ${extraClass} ${x || pv ? "has" : ""}" ${attrs}>${tag}${playerRow(match.a, match, seed, x, extraClass === "mini")}${playerRow(match.b, match, seed, x, extraClass === "mini")}</div>`;
 }
 
 let bracketView = 0;
 function renderBracket(byName) {
   const { rounds, seed } = buildBracket(byName);
-  const views = [...QUARTERS.map(q => q + " quadrant"), "Semi-Finals & Final"];
+  const views = ["Full", ...QUARTERS.map(q => q + " quadrant"), "Semi-Finals & Final"];
   document.getElementById("qtabs").innerHTML = views.map((v, i) =>
     `<button class="stab ${i === bracketView ? "on" : ""}" data-v="${i}">${v}</button>`).join("");
   document.querySelectorAll("#qtabs .stab").forEach(b => b.onclick = () => { bracketView = +b.dataset.v; renderBracket(byName); });
 
   const names = ["Round 1","Round 2","Round 3","Round 4","Quarter-Final","Semi-Final","Final"];
   let html = "";
-  if (bracketView < 4) {
-    const q = bracketView, cols = [];
+  if (bracketView === 0) {
+    // Whole draw on one screen: Littler (top) and Humphries (bottom) quarters on the left,
+    // van Veen (top) and Price (bottom) on the right, the Final in the middle.
+    const SHORT = ["R1", "R2", "R3", "R4", "QF", "SF", "Final"];
+    const col = (r, side) => {
+      const per = 32 >> r;                          // matches per half in this round
+      const slice = rounds[r].slice(side * per, (side + 1) * per);
+      return `<div class="fcol"><h4>${SHORT[r]}</h4><div class="slots">${slice.map((m, i) =>
+        matchBox(m, seed, "mini").replace('<div class="match', `<div data-k="${r}-${side}-${i}" class="match`)).join("")}</div></div>`;
+    };
+    const fin = rounds[6][0], champ = fin.winner;
+    const left = [0, 1, 2, 3, 4, 5].map(r => col(r, 0)).join("");
+    const right = [5, 4, 3, 2, 1, 0].map(r => col(r, 1)).join("");
+    const mid = `<div class="fcol fmid"><h4>Final</h4><div class="slots">
+        <div>${matchBox(fin, seed, "mini").replace('<div class="match', '<div data-k="6-0-0" class="match')}
+        <div class="fchamp">${champ ? `🏆 ${esc(champ)}` : "Champion"}</div></div></div></div>`;
+    html = `<div class="fullwrap"><div class="fullb">${left}${mid}${right}</div></div>`;
+  } else if (bracketView < 5) {
+    const q = bracketView - 1, cols = [];
     for (let r = 0; r < 5; r++) {
       const per = 16 >> r;                          // matches per quadrant in this round
       const slice = rounds[r].slice(q * per, (q + 1) * per);
@@ -1329,7 +1367,50 @@ function renderBracket(byName) {
     </div>`;
   }
   document.getElementById("bracketBody").innerHTML = html;
+  if (bracketView === 0) fitFull();
 }
+// Shrink the full bracket to the width of the screen (pinch-zoom on phones to read it)
+let fullObs = null;
+function fitFull() {
+  const wrap = document.querySelector(".fullwrap"), b = wrap && wrap.querySelector(".fullb");
+  if (!b) return;
+  if (window.ResizeObserver && (!fullObs || fullObs.el !== wrap)) {      // re-fit when the tab becomes visible or the screen resizes
+    if (fullObs) fullObs.disconnect();
+    fullObs = new ResizeObserver(() => fitFull()); fullObs.el = wrap; fullObs.observe(wrap);
+  }
+  if (!wrap.clientWidth) return;
+  const k = Math.min(1, wrap.clientWidth / b.offsetWidth);   // offsetWidth/Height ignore the scale, so no reset is needed
+  const h = Math.ceil(b.offsetHeight * k) + "px";
+  if (b.style.transform !== `scale(${k})`) b.style.transform = `scale(${k})`;
+  if (wrap.style.height !== h) wrap.style.height = h;
+  if (!b.querySelector("svg.flines")) drawFullLines(b, k);
+}
+// Connector lines like the wallchart: from each match, across and up/down into the row it feeds in the next round
+function drawFullLines(b, k) {
+  const br = b.getBoundingClientRect();
+  const box = key => b.querySelector(`[data-k="${key}"]`);
+  const rel = el => { const r = el.getBoundingClientRect();
+    return { l: (r.left - br.left) / k, r: (r.right - br.left) / k, t: (r.top - br.top) / k, b: (r.bottom - br.top) / k }; };
+  const rowMid = (el, i) => { const rows = el.querySelectorAll(".pl"); const p = rel(rows[i] || el); return (p.t + p.b) / 2; };
+  let d = "";
+  const link = (from, to, row, leftToRight) => {
+    if (!from || !to) return;
+    const f = rel(from), t = rel(to), y1 = (f.t + f.b) / 2, y2 = rowMid(to, row);
+    const x1 = leftToRight ? f.r : f.l, x2 = leftToRight ? t.l : t.r, xm = (x1 + x2) / 2;
+    d += `M${x1} ${y1}H${xm}V${y2}H${x2}`;
+  };
+  for (let side = 0; side < 2; side++)
+    for (let r = 0; r < 5; r++)
+      for (let i = 0; i < (32 >> r); i++) link(box(`${r}-${side}-${i}`), box(`${r + 1}-${side}-${i >> 1}`), i & 1, side === 0);
+  link(box("5-0-0"), box("6-0-0"), 0, true);
+  link(box("5-1-0"), box("6-0-0"), 1, false);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "flines");
+  svg.setAttribute("width", b.offsetWidth); svg.setAttribute("height", b.offsetHeight);
+  svg.innerHTML = `<path d="${d}" fill="none" stroke="#36b27a" stroke-width="1.5"/>`;
+  b.prepend(svg);
+}
+addEventListener("resize", () => { if (bracketView === 0) fitFull(); });
 
 /* ---------- Schedule ---------- */
 const etDate = (d, h, mi) => { const [y, mo, da] = d.split("-").map(Number); return new Date(Date.UTC(y, mo - 1, da, h + 5, mi)); }; // ET = UTC-5 in Dec/Jan
