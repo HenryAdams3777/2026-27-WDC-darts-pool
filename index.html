@@ -221,7 +221,7 @@
   .recent .rm .av { font-size:13px; color:#dfeee5; text-align:right; font-variant-numeric:tabular-nums; }
   .recent .rm .meta { grid-column:3 / 5; font-size:11.5px; color:#b9d3c3; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .recent .r { text-align:left; }
-  .recent .rm.more { display:none; } .recent.open .rm.more { display:block; }
+  .recent .rm.more { display:none; } .recent.open .rm.more { display:grid; }
   .recent .none { color:#8fae9c; font-style:italic; padding:6px 0; }
   /* Phones: one player per block, stacked, everything left-aligned */
   @media (max-width: 600px) {
@@ -1131,6 +1131,7 @@ function recentSection(a, b) {
   </div>`;
 }
 const fmtH2HDate = (d, when) => when ? new Date(when).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : d;
+const f2 = v => { const n = parseFloat(String(v).replace(/[^0-9.]/g, "")); return isNaN(n) ? esc(v) : n.toFixed(2); };   // two decimals
 function h2hSection(a, b) {
   const last = n => { const p = String(n).trim().split(/\s+/); return p.length > 2 && /^(van|de|den|der)$/i.test(p[p.length - 2]) ? p.slice(-2).join(" ") : p[p.length - 1]; };
   const ka = canon(a), kb = canon(b);
@@ -1143,9 +1144,9 @@ function h2hSection(a, b) {
     const na = parseInt(sa, 10), nb = parseInt(sb, 10);
     if (na > nb) wa++; else if (nb > na) wb++;
     return `<div class="m"><div class="ev">${esc(fmtH2HDate(m.date, m.when))} · ${esc(m.event)}${m.round ? ` · <b>${esc(ROUND_ABBR(m.round))}</b>` : ""}</div>
-      <div class="side ${na > nb ? "won" : ""}">${wl(na, nb)}${esc(last(a))}${aa ? ` <span class="av">· ${esc(aa)}</span>` : ""}</div>
+      <div class="side ${na > nb ? "won" : ""}">${wl(na, nb)}${esc(last(a))}${aa ? ` <span class="av">· ${f2(aa)}</span>` : ""}</div>
       <div class="sc">${esc(sa || "–")} – ${esc(sb || "–")}</div>
-      <div class="side r ${nb > na ? "won" : ""}">${ab ? `<span class="av">${esc(ab)} ·</span> ` : ""}${esc(last(b))}${wl(nb, na, true)}</div></div>`;
+      <div class="side r ${nb > na ? "won" : ""}">${wl(nb, na)}${esc(last(b))}${ab ? ` <span class="av">· ${f2(ab)}</span>` : ""}</div></div>`;
   }).join("");
   return `<h3>Head-to-head</h3><div class="stats h2h">
     <div class="sum"><span class="n">${wa}</span><span class="lab">${list.length ? `${list.length} meeting${list.length === 1 ? "" : "s"}` : "Head-to-head"}</span><span class="n r">${wb}</span></div>
