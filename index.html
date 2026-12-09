@@ -46,10 +46,10 @@
   td.pk .v { display:block; font-size:11.5px; color:var(--muted); font-weight:600; }
   /* Pick cells once picks are revealed: faded headshot behind the surname */
   td.pk.ph { position:relative; overflow:hidden; min-width:126px; height:42px; padding-left:64px; }
-  /* headshot on the left of the name: head and both shoulders in view, zoomed in (lower body cropped), edges faded */
-  td.pk.ph .pkbg { position:absolute; left:0; top:1px; height:170%; width:auto; opacity:.9; pointer-events:none;
-                   -webkit-mask-image:linear-gradient(to right, transparent 0, #000 14%, #000 80%, transparent 100%);
-                           mask-image:linear-gradient(to right, transparent 0, #000 14%, #000 80%, transparent 100%); }
+  /* headshot on the left of the name: zoomed in on the head (lower body cropped), edges faded */
+  td.pk.ph .pkbg { position:absolute; left:-17px; top:0; height:235%; width:auto; opacity:.9; pointer-events:none;
+                   -webkit-mask-image:linear-gradient(to right, transparent 15%, #000 26%, #000 58%, transparent 70%);
+                           mask-image:linear-gradient(to right, transparent 15%, #000 26%, #000 58%, transparent 70%); }
   td.pk.ph > span { position:relative; z-index:1; }
   td.pk.ph.isout .pkbg { filter:grayscale(1); }          /* eliminated players: black-and-white photo */
   td.pk.ph .nm { font-weight:700; }
@@ -828,7 +828,7 @@ function nextPanel(e, groupNums, rounds, byName) {
     if (!n) return;
     if (n.done) { n.done.startsWith("Champion") ? live.push(`<div class="nl"><b>${esc(p.name)}</b> · ${n.done}</div>`)
                                                 : gone.push(`${esc(p.name)} (${n.done.replace("Out – ", "")})`); return; }
-    live.push(`<div class="nl"><b>${esc(p.name)}</b> vs ${esc(n.opp)} <span class="w">· ${n.round} · ${esc(n.short || n.when)}</span></div>`);
+    live.push(`<div class="nl"><b>${esc(p.name)}</b> vs ${esc(n.opp)} <span class="w">· ${ROUND_ABBR(n.round)} · ${esc(n.short || n.when)}</span></div>`);
   });
   return `<div class="dd"><div class="ddl"><div class="hd">Next matches</div>${live.join("") || '<div class="nl">No picks left in the tournament.</div>'}` +
     (gone.length ? `<div class="outl">Eliminated: ${gone.join(", ")}</div>` : "") + `</div></div>`;
