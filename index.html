@@ -385,7 +385,7 @@
   // times below are seconds into the clip (clip time), so they stay in sync at any speed
   const HEADER_IN = 2.0;                         // header text fades in, centred
   const HEADER_AT = 6.76, HEADER_MS = 850;       // header text rises to the top with his arm (0.85s real time)
-  const GOLD_HOLD = 1100;                        // then holds on the last frame ~1s while the title turns yellow
+  const GOLD_HOLD = 2100;                        // then holds on the last frame ~2s (title turns yellow during the first second)
   // The clip ends on the arm-up frame just before the camera cut, holds it until the header has landed, then fades (0.5s).
   const el = document.getElementById("intro"), vid = el.querySelector("video");
   let seen = false;
