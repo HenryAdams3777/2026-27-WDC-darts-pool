@@ -46,11 +46,12 @@
   td.pk { background:var(--white); font-size:13px; line-height:1.25; }
   td.pk .v { display:block; font-size:11.5px; color:var(--muted); font-weight:600; }
   /* Pick cells once picks are revealed: faded headshot behind the surname */
-  td.pk.ph { position:relative; overflow:hidden; min-width:114px; height:42px; padding-left:10px; padding-right:62px; }
+  td.pk.ph { position:relative; overflow:hidden; height:42px; padding-left:10px; padding-right:var(--phw, 100px); }
   td.pk.ph > span { text-shadow:0 0 3px #fff, 0 0 2px #fff; }   /* keeps the name crisp where it overlaps a shoulder */
-  /* headshot pinned to the cell's right edge (so every photo in a column lines up), names left-aligned;
-     zoomed in on the face with the chest cropped off, 75% visible, no tint */
-  td.pk.ph .pkw { position:absolute; right:-40px; top:-5px; height:312%; pointer-events:none; opacity:.75; }
+  /* headshot pinned to the cell's right edge, whole photo inside the cell (no shoulder cut off). The cell's right padding
+     is the photo's width less its see-through left margin, so in each column the photo sits just right of the longest
+     name and every other photo lines up with it. Zoomed on the face (chest cropped), 85% visible, no tint */
+  td.pk.ph .pkw { position:absolute; right:0; top:-5px; height:312%; pointer-events:none; opacity:.85; }
   td.pk.ph .pki { position:relative; display:block; height:100%; }
   td.pk.ph .pkbg { display:block; height:100%; width:auto; max-width:none; }
   td.pk.ph > span { position:relative; z-index:1; }
@@ -140,8 +141,8 @@
   tr.dstat > td.dl { color:#b9d3c3; font-size:12px; font-weight:600; text-align:right; }
   tr.dstat > td.dv { padding-left:10px; }                /* lines the stats up with the names */
   tr.dstat > td.dv { color:#fff; font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; text-align:left; }
-  /* yellow label column, then pale green under the picks (matches the score cells above) */
-  tr.dstat > td.dl { background:var(--pale); color:var(--dark); font-weight:700;
+  /* dark green label column (yellow labels), then white under the picks (matches the pick cells above) */
+  tr.dstat > td.dl { background:var(--panel); color:var(--yellow); font-weight:700;
                     position:sticky; left:var(--dlLeft, 32px); z-index:5; box-shadow:4px 0 0 var(--panel); }   /* slides with Next Matches, then locks so its right edge meets the entrant column's (left set in clipDropStats) */
 
   tr.dstat > td.dv { background:var(--white); color:var(--ink); }
@@ -684,6 +685,15 @@ const REFRESH_MINUTES = 2;
 // Entrants' picks stay hidden until the first darts are thrown: Fri 11 Dec 2026, 2:00 PM ET (19:00 UTC).
 const REVEAL_PICKS_AT = new Date("2026-12-11T19:00:00Z");
 // TEMPORARY: entrants whose picks show before the reveal (for checking the layout). Empty this list to hide them again.
+// Leaderboard pick photo: the name runs about 20% of the way over the photo's left side.
+// The photo is pinned to the cell's right edge, so the cell's right padding = 80% of the photo's width
+// (photo is 312% of the 42px row tall; its width follows the image's shape).
+const PICK_PHOTO_H = 42 * 3.12, PICK_NAME_OVERLAP = 0.20;
+function fitPickPhoto(img) {
+  const td = img.closest("td"); if (!td || !img.naturalHeight) return;
+  const w = PICK_PHOTO_H * img.naturalWidth / img.naturalHeight;
+  td.style.paddingRight = Math.round(w * (1 - PICK_NAME_OVERLAP)) + "px";
+}
 const PREVIEW_ENTRANTS = [];
 const hiddenFor = name => picksHidden() && !PREVIEW_ENTRANTS.some(n => norm(n) === norm(name));
 const picksHidden = () => Date.now() < REVEAL_PICKS_AT.getTime();
@@ -956,7 +966,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
       const p = e.byGroup[g];
       if (!p) return `<td class="pk"></td>`;
       const u = HEADSHOTS.get(canon(p.name));
-      return `<td class="pk ph ${p.cls === "out" ? "isout" : ""}" data-pl="${esc(p.name)}" title="${esc(p.name)} · ${esc(p.status)}">${u ? `<span class="pkw"><span class="pki"><img class="pkbg" src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.pkw').remove()"></span></span>` : ""}` +
+      return `<td class="pk ph ${p.cls === "out" ? "isout" : ""}" data-pl="${esc(p.name)}" title="${esc(p.name)} · ${esc(p.status)}">${u ? `<span class="pkw"><span class="pki"><img class="pkbg" src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.pkw').remove()" onload="fitPickPhoto(this)"></span></span>` : ""}` +
              `<span class="${p.cls}"><span class="nm">${esc(lastName(p.name))}</span></span><span class="v">${fmt(p.pts)} pts</span></td>`;
     }).join("");
     const isOpen = openEntrants.has(e.name);
@@ -976,7 +986,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
       const d = document.createElement("tr"); d.className = "det dstat";
       const stack = vals => `<div class="stk">${vals.map(v => `<div>${v}</div>`).join("")}</div>`;
       d.innerHTML = `<td class="nxcell" colspan="7">${nextPanel(e, groupNums, rounds, byName)}</td>` +
-        `<td class="dl">${stack(STATS.map(([l]) => l))}</td>` +
+        `<td class="dl">${stack(STATS.map(([l]) => l + ":"))}</td>` +
         groupNums.map(g => { const p = e.byGroup[g]; return `<td class="dv">${p ? stack(STATS.map(([, f]) => f(p))) : ""}</td>`; }).join("");
       dets.push(d);
     }
