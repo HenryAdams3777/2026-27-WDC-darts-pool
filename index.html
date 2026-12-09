@@ -46,7 +46,7 @@
   td.pk .v { display:block; font-size:11.5px; color:var(--muted); font-weight:600; }
   /* Pick cells once picks are revealed: faded headshot behind the surname */
   td.pk.ph { position:relative; overflow:hidden; min-width:96px; height:42px; }
-  td.pk.ph .pkbg { position:absolute; right:-6px; top:2px; height:150%; width:auto; opacity:.32; pointer-events:none; }
+  td.pk.ph .pkbg { position:absolute; right:-8px; top:1px; height:200%; width:auto; opacity:.55; pointer-events:none; }   /* zoomed in: lower body cropped off */
   td.pk.ph > span { position:relative; z-index:1; }
   td.pk.ph.isout .pkbg { filter:grayscale(1); }          /* eliminated players: black-and-white photo */
   td.pk.ph .nm { font-weight:700; }
@@ -594,7 +594,7 @@ const REFRESH_MINUTES = 2;
 // Entrants' picks stay hidden until the first darts are thrown: Fri 11 Dec 2026, 2:00 PM ET (19:00 UTC).
 const REVEAL_PICKS_AT = new Date("2026-12-11T19:00:00Z");
 // TEMPORARY: entrants whose picks show before the reveal (for checking the layout). Empty this list to hide them again.
-const PREVIEW_ENTRANTS = [];
+const PREVIEW_ENTRANTS = ["Henry Adams"];
 const hiddenFor = name => picksHidden() && !PREVIEW_ENTRANTS.some(n => norm(n) === norm(name));
 const picksHidden = () => Date.now() < REVEAL_PICKS_AT.getTime();
 
@@ -821,7 +821,7 @@ function nextPanel(e, groupNums, rounds, byName) {
     if (!n) return;
     if (n.done) { n.done.startsWith("Champion") ? live.push(`<div class="nl"><b>${esc(p.name)}</b> · ${n.done}</div>`)
                                                 : gone.push(`${esc(p.name)} (${n.done.replace("Out – ", "")})`); return; }
-    live.push(`<div class="nl"><b>${esc(p.name)}</b> vs ${esc(n.opp)} <span class="w">· ${n.round} · ${esc(n.when)}</span></div>`);
+    live.push(`<div class="nl"><b>${esc(p.name)}</b> vs ${esc(n.opp)} <span class="w">· ${n.round} · ${esc(n.short || n.when)}</span></div>`);
   });
   return `<div class="dd"><div class="ddl"><div class="hd">Next matches</div>${live.join("") || '<div class="nl">No picks left in the tournament.</div>'}` +
     (gone.length ? `<div class="outl">Eliminated: ${gone.join(", ")}</div>` : "") + `</div></div>`;
@@ -996,6 +996,13 @@ function sessionOf(m) {
   return 36;
 }
 const ROUND_RANGE = { 1: [1, 64], 2: [65, 96], 3: [97, 112], 4: [113, 120], 5: [121, 124], 6: [125, 126], 7: [127, 127] };
+// "Dec 12 · AFT" / "Dec 12 · EVE"
+function sessShort(m) {
+  const s = SESSIONS.find(x => x[0] === sessionOf(m));
+  if (!s) return "";
+  const [y, mo, da] = s[1].split("-").map(Number);
+  return `${new Date(Date.UTC(y, mo - 1, da, 12)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })} · ${s[2] < 12 ? "AFT" : "EVE"}`;
+}
 function sessionWhen(m) {
   const s = SESSIONS.find(x => x[0] === sessionOf(m));
   if (!s) return "";
@@ -1376,18 +1383,19 @@ function nextMatch(name, rounds, byName) {
     opp = `winner of ${nm(feeder.a)} vs ${nm(feeder.b)}`;
   }
   let when = level === 1 ? `M${m.m} · ${r1Date(m.m)}` : ROUND_WHEN[level];
+  let short = level === 1 ? sessShort(m.m) : ROUND_WHEN[level];           // "Dec 12 · AFT" for the leaderboard drop-down
   if (level > 1 && LIVE.size) {
     const [lo, hi] = ROUND_RANGE[level], me = canon(p.name);
     for (let n = lo; n <= hi; n++) {
       const x = LIVE.get(n);
       if (!x || (canon(x.a) !== me && canon(x.b) !== me)) continue;
-      when = `M${n} · ${sessionWhen(n)}`;
+      when = `M${n} · ${sessionWhen(n)}`; short = sessShort(n);
       const other = canon(x.a) === me ? x.b : x.a;
       if (other) opp = (byName.get(canon(other)) || { name: other }).name;
       break;
     }
   }
-  return { round: ROUND_LABEL[level], opp: opp || "TBD", when };
+  return { round: ROUND_LABEL[level], opp: opp || "TBD", when, short };
 }
 
 function playerRow(name, match, seed, x, mini) {
