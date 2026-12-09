@@ -121,10 +121,9 @@
   tr.dstat > td.dv { padding-left:50px; }                /* lines the stats up with the names (photo sits to their left) */
   tr.dstat > td.dv { color:#fff; font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; text-align:left; }
   /* yellow label column, then pale green under the picks (matches the score cells above) */
-  tr.dstat > td.dl { background:var(--yellow); color:var(--dark); font-weight:700;
-                    position:sticky; left:32px; z-index:5; box-shadow:4px 0 0 var(--panel); }   /* sits right under the entrant column */
-  tr.dstat > td.dseed { position:sticky; left:0; z-index:5; padding:0; }
-  tr.dstat > td.nxcell .nl { white-space:normal; }
+  tr.dstat > td.dl { background:var(--white); color:var(--dark); font-weight:700;
+                    position:sticky; left:32px; z-index:5; box-shadow:4px 0 0 var(--panel); }   /* slides with Next Matches, then locks right under the entrant column (width set in clipDropStats) */
+
   tr.dstat > td.dv { background:var(--pale); color:var(--ink); }
   .dd .pstw { overflow-x:auto; }
   table.pst { border-collapse:collapse; width:auto; font-size:12.5px; }
@@ -816,6 +815,10 @@ function clipDropStats() {
     const stick = sc.querySelector("thead th.sticky2");
     if (!stick) return;
     const edge = stick.getBoundingClientRect().right;
+    // yellow label column: same width as the entrant column so their thick green lines line up
+    const w = Math.round(stick.getBoundingClientRect().width);
+    if (w) sc.querySelectorAll("tr.dstat > td.dl").forEach(td => { td.style.boxSizing = "border-box"; td.style.width = td.style.minWidth = td.style.maxWidth = w + "px"; });
+    // the pick stats disappear behind the sticky columns as they slide left
     sc.querySelectorAll("tr.dstat:not([hidden]) > td.dv").forEach(td => {
       const cut = Math.max(0, edge - td.getBoundingClientRect().left);
       td.style.clipPath = cut > 0 ? `inset(0 0 0 ${cut}px)` : "";
@@ -895,8 +898,8 @@ function renderBoard(entries, groupNums, rounds, byName) {
       // one row: next matches on the left, then a stack of the four stats under each pick
       const d = document.createElement("tr"); d.className = "det dstat";
       const stack = vals => `<div class="stk">${vals.map(v => `<div>${v}</div>`).join("")}</div>`;
-      d.innerHTML = `<td class="dseed"></td><td class="dl">${stack(STATS.map(([l]) => l))}</td>` +
-        `<td class="nxcell" colspan="6">${nextPanel(e, groupNums, rounds, byName)}</td>` +
+      d.innerHTML = `<td class="nxcell" colspan="7">${nextPanel(e, groupNums, rounds, byName)}</td>` +
+        `<td class="dl">${stack(STATS.map(([l]) => l))}</td>` +
         groupNums.map(g => { const p = e.byGroup[g]; return `<td class="dv">${p ? stack(STATS.map(([, f]) => f(p))) : ""}</td>`; }).join("");
       dets.push(d);
     }
