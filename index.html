@@ -46,12 +46,13 @@
   td.pk { background:var(--white); font-size:13px; line-height:1.25; }
   td.pk .v { display:block; font-size:11.5px; color:var(--muted); font-weight:600; }
   /* Pick cells once picks are revealed: faded headshot behind the surname */
-  td.pk.ph { position:relative; overflow:hidden; min-width:114px; height:42px; padding-left:50px; }
+  td.pk.ph { position:relative; overflow:hidden; min-width:114px; height:42px; padding-left:10px; padding-right:62px; }
   td.pk.ph > span { text-shadow:0 0 3px #fff, 0 0 2px #fff; }   /* keeps the name crisp where it overlaps a shoulder */
-  /* headshot on the left of the name: zoomed in on the head (lower body cropped), edges faded */
-  td.pk.ph .pkbg { position:absolute; left:-18px; top:-4px; height:265%; width:auto; opacity:.9; pointer-events:none;
-                   -webkit-mask-image:linear-gradient(to right, transparent 8%, #000 19%);
-                           mask-image:linear-gradient(to right, transparent 8%, #000 19%); }   /* only the left edge fades */
+  /* headshot pinned to the cell's right edge (so every photo in a column lines up), names left-aligned;
+     zoomed in on the face with the chest cropped off, 75% visible, no tint */
+  td.pk.ph .pkw { position:absolute; right:-40px; top:-5px; height:312%; pointer-events:none; opacity:.75; }
+  td.pk.ph .pki { position:relative; display:block; height:100%; }
+  td.pk.ph .pkbg { display:block; height:100%; width:auto; max-width:none; }
   td.pk.ph > span { position:relative; z-index:1; }
   td.pk.ph.isout .pkbg { filter:grayscale(1); }          /* eliminated players: black-and-white photo */
   td.pk.ph .nm { font-weight:700; }
@@ -74,6 +75,25 @@
   .status-alive { color:var(--win); font-weight:600; } .status-out { color:#97aa9f; } .status-champ { color:var(--ink); font-weight:800; }
   .note { margin-top:8px; }
 
+  /* Smack Talk chat (top of Home once the tournament starts) */
+  .chat { background:var(--panel); border:2px solid var(--yellow); padding:14px 16px 16px; margin-bottom:16px; }
+  .chat h2 { font-size:26px; margin:0 0 10px; }
+  .chat-list { background:var(--dark); border:1px solid rgba(255,255,255,.15); height:320px; overflow-y:auto; padding:8px 12px; }
+  .chat-msg { padding:6px 0; border-bottom:1px solid rgba(255,255,255,.07); font-size:14.5px; line-height:1.45; overflow-wrap:anywhere; }
+  .chat-msg:last-child { border-bottom:0; }
+  .chat-msg .who { color:var(--yellow); font-weight:800; margin-right:6px; }
+  .chat-msg .when { color:#8fb3a0; font-size:11.5px; }
+  .chat-msg .txt { display:block; color:#fff; white-space:pre-wrap; }
+  .chat-empty { color:#8fb3a0; text-align:center; padding:40px 0; font-size:14px; }
+  .chat-form { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .chat-form input { font:inherit; font-size:15px; padding:9px 10px; border:2px solid var(--yellow); background:#fff; color:var(--ink); border-radius:0; min-width:0; }
+  .chat-form #chatName { flex:0 1 150px; }
+  .chat-form #chatMsg { flex:1 1 220px; }
+  .chat-form button { font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; font-size:18px; letter-spacing:.03em;
+                      background:var(--yellow); color:var(--dark); border:0; padding:8px 20px; cursor:pointer; }
+  .chat-form button:disabled { opacity:.6; cursor:default; }
+  .chat-note { color:#8fb3a0; font-size:12.5px; margin-top:6px; min-height:1em; }
+  @media (max-width:600px) { .chat-list { height:260px; } .chat-form #chatName { flex:1 1 100%; } }
   .hero { text-align:center; background:var(--panel); border:2px solid var(--yellow); padding:20px 16px 24px; margin-bottom:16px; }
   .hero h2 { font-size:30px; margin-bottom:6px; }
   .hero p { margin:0 0 10px; font-size:15.5px; }
@@ -118,7 +138,7 @@
   tr.dstat > td.dl, tr.dstat > td.dv { padding:2px 10px 8px; }
   tr.dstat .stk div { height:21px; line-height:21px; }
   tr.dstat > td.dl { color:#b9d3c3; font-size:12px; font-weight:600; text-align:right; }
-  tr.dstat > td.dv { padding-left:50px; }                /* lines the stats up with the names (photo sits to their left) */
+  tr.dstat > td.dv { padding-left:10px; }                /* lines the stats up with the names */
   tr.dstat > td.dv { color:#fff; font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; text-align:left; }
   /* yellow label column, then pale green under the picks (matches the score cells above) */
   tr.dstat > td.dl { background:var(--pale); color:var(--dark); font-weight:700;
@@ -371,6 +391,7 @@
 </style>
 </head>
 <body>
+
 <div id="intro"><canvas width="96" height="54"></canvas><video muted playsinline preload="auto"></video><div class="skip">Tap to skip</div>
   <div class="tap"><div>Tap to enter<br>the Ally Pally<small>▶ Tap anywhere</small></div></div></div>
 <script>
@@ -383,8 +404,8 @@
 (function () {
   const SPEED = 0.75;                            // clip playback speed (1 = normal)
   // times below are seconds into the clip (clip time), so they stay in sync at any speed
-  const WELCOME_IN = 1.5;                        // "Welcome to the" fades in at the top first
-  const HEADER_IN = 3.5;                         // then the header text fades in, centred
+  const WELCOME_IN = 0.9;                        // "Welcome to the" fades in at the top first
+  const HEADER_IN = 2.0;                         // then the header text fades in, centred
   const HEADER_AT = 6.76, HEADER_MS = 850;       // header text rises to the top with his arm (0.85s real time)
   const GOLD_HOLD = 3100;                        // then the frozen last frame fades into the page over ~3s while the title slowly turns yellow
   // The clip ends on the arm-up frame just before the camera cut, holds it until the header has landed, then fades (0.5s).
@@ -530,6 +551,16 @@
   </div>
 
   <section id="home" class="on">
+    <div class="chat" id="chat" hidden>
+      <h2>Smack Talk</h2>
+      <div class="chat-list" id="chatList"><div class="chat-empty">Loading…</div></div>
+      <form class="chat-form" id="chatForm" autocomplete="off">
+        <input id="chatName" maxlength="30" placeholder="Your name" required>
+        <input id="chatMsg" maxlength="400" placeholder="Talk some trash…" required>
+        <button type="submit">Send</button>
+      </form>
+      <div class="chat-note" id="chatNote"></div>
+    </div>
     <div class="hero">
       <h2>Enter the pool</h2>
       <p>Pick one player from each of the 12 groups. Entries close <b>Friday, December 11 at 2:00 PM ET</b>.</p>
@@ -925,7 +956,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
       const p = e.byGroup[g];
       if (!p) return `<td class="pk"></td>`;
       const u = HEADSHOTS.get(canon(p.name));
-      return `<td class="pk ph ${p.cls === "out" ? "isout" : ""}" data-pl="${esc(p.name)}" title="${esc(p.name)} · ${esc(p.status)}">${u ? `<img class="pkbg" src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}` +
+      return `<td class="pk ph ${p.cls === "out" ? "isout" : ""}" data-pl="${esc(p.name)}" title="${esc(p.name)} · ${esc(p.status)}">${u ? `<span class="pkw"><span class="pki"><img class="pkbg" src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.pkw').remove()"></span></span>` : ""}` +
              `<span class="${p.cls}"><span class="nm">${esc(lastName(p.name))}</span></span><span class="v">${fmt(p.pts)} pts</span></td>`;
     }).join("");
     const isOpen = openEntrants.has(e.name);
@@ -1742,16 +1773,75 @@ async function load() {
   }
 }
 
-// Home tab only exists until the tournament starts.
-function setupHome() {
-  const tab = document.getElementById("homeTab"), sec = document.getElementById("home");
-  if (!tab) return;
-  if (!picksHidden()) {
-    const wasOn = tab.classList.contains("on");
-    tab.remove(); sec.remove();
-    if (wasOn) { document.querySelector('.tabs > .tab[data-t="board"]').classList.add("on"); document.getElementById("board").classList.add("on"); }
-    return;
+/* ---------- Smack Talk chat ----------
+   Messages live in the "Smack Talk" tab of the spreadsheet, via the SmackTalk.gs web app.
+   Paste that web app's URL (ends in /exec) below. */
+const CHAT_URL = "https://script.google.com/macros/s/AKfycbzBERvrWFvWH1CERao-29boKrne6lMZz1IwapowtNAXwfeCDj50e-rqJfXrXwUPVhU3/exec";
+const CHAT_BEFORE_START = false;      // true = show the chat on Home before the deadline too
+const CHAT_POLL_MS = 15000;
+let chatStarted = false, chatLast = "";
+function startChat() {
+  if (chatStarted) return; chatStarted = true;
+  const box = document.getElementById("chat");
+  if (!box) return;
+  box.hidden = false;
+  const list = document.getElementById("chatList"), form = document.getElementById("chatForm"),
+        nameIn = document.getElementById("chatName"), msgIn = document.getElementById("chatMsg"),
+        note = document.getElementById("chatNote"), btn = form.querySelector("button");
+  try { nameIn.value = localStorage.getItem("chatName") || ""; } catch (e) {}
+  if (!CHAT_URL) {
+    list.innerHTML = `<div class="chat-empty">Chat isn't connected yet.</div>`;
+    btn.disabled = true; return;
   }
+  const when = t => {
+    const d = new Date(t);
+    return isNaN(d) ? "" : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  };
+  const load = async () => {
+    try {
+      const r = await fetch(CHAT_URL + "?t=" + Date.now(), { cache: "no-store" });
+      const raw = await r.text();
+      if (raw === chatLast) return;            // nothing new
+      chatLast = raw;
+      const msgs = JSON.parse(raw);
+      const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+      list.innerHTML = msgs.length
+        ? msgs.map(m => `<div class="chat-msg"><span class="who">${esc(m.n)}</span><span class="when">${esc(when(m.t))}</span><span class="txt">${esc(m.m)}</span></div>`).join("")
+        : `<div class="chat-empty">No smack talk yet. Get it started.</div>`;
+      if (atBottom || !list.dataset.loaded) list.scrollTop = list.scrollHeight;
+      list.dataset.loaded = "1";
+    } catch (e) {
+      if (!list.dataset.loaded) list.innerHTML = `<div class="chat-empty">Couldn't load the chat. Retrying…</div>`;
+    }
+  };
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const n = nameIn.value.trim(), m = msgIn.value.trim();
+    if (!n || !m) return;
+    try { localStorage.setItem("chatName", n); } catch (e) {}
+    btn.disabled = true; note.textContent = "Sending…";
+    try {
+      // text/plain keeps this a "simple" request (no CORS preflight, which Apps Script can't answer)
+      await fetch(CHAT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ n, m }) });
+      msgIn.value = ""; note.textContent = "";
+      chatLast = ""; await load(); list.scrollTop = list.scrollHeight;
+    } catch (e) {
+      note.textContent = "Couldn't send. Try again.";
+    }
+    setTimeout(() => { btn.disabled = false; }, 1500);
+  };
+  load();
+  setInterval(() => { if (!document.hidden && document.getElementById("home").classList.contains("on")) load(); }, CHAT_POLL_MS);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+}
+
+// Home tab: before the deadline it has the "Enter the pool" box with a countdown.
+// Once picks close (tournament starts) that box goes and the Smack Talk chat takes its place at the top.
+function setupHome() {
+  const hero = document.querySelector("#home .hero");
+  if (!picksHidden() || CHAT_BEFORE_START) startChat();
+  if (!picksHidden()) { if (hero) hero.remove(); return; }
+  if (!hero) return;
   const ms = REVEAL_PICKS_AT.getTime() - Date.now();
   const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
   document.getElementById("countdown").textContent = `Entries close in ${d ? d + "d " : ""}${h}h ${m}m`;
