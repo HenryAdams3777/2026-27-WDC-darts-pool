@@ -39,17 +39,19 @@
   td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
   td.c, th.c { text-align:center; }
   .nc { text-transform:none; }
+  th.stk2 { line-height:1.05; }
   td.rank { background:var(--yellow); font-weight:800; text-align:center; width:32px; font-size:13px; padding-left:2px; padding-right:2px; }
   td.who { background:var(--white); font-weight:700; }
   td.pts { font-weight:800; font-size:15px; }
   td.pk { background:var(--white); font-size:13px; line-height:1.25; }
   td.pk .v { display:block; font-size:11.5px; color:var(--muted); font-weight:600; }
   /* Pick cells once picks are revealed: faded headshot behind the surname */
-  td.pk.ph { position:relative; overflow:hidden; min-width:126px; height:42px; padding-left:64px; }
+  td.pk.ph { position:relative; overflow:hidden; min-width:122px; height:42px; padding-left:58px; }
+  td.pk.ph > span { text-shadow:0 0 3px #fff, 0 0 2px #fff; }   /* keeps the name crisp where it overlaps a shoulder */
   /* headshot on the left of the name: zoomed in on the head (lower body cropped), edges faded */
-  td.pk.ph .pkbg { position:absolute; left:-17px; top:0; height:235%; width:auto; opacity:.9; pointer-events:none;
-                   -webkit-mask-image:linear-gradient(to right, transparent 15%, #000 26%, #000 58%, transparent 70%);
-                           mask-image:linear-gradient(to right, transparent 15%, #000 26%, #000 58%, transparent 70%); }
+  td.pk.ph .pkbg { position:absolute; left:-12px; top:0; height:235%; width:auto; opacity:.9; pointer-events:none;
+                   -webkit-mask-image:linear-gradient(to right, transparent 8%, #000 19%);
+                           mask-image:linear-gradient(to right, transparent 8%, #000 19%); }   /* only the left edge fades */
   td.pk.ph > span { position:relative; z-index:1; }
   td.pk.ph.isout .pkbg { filter:grayscale(1); }          /* eliminated players: black-and-white photo */
   td.pk.ph .nm { font-weight:700; }
@@ -116,7 +118,7 @@
   tr.dstat > td.dl, tr.dstat > td.dv { padding:2px 10px 8px; }
   tr.dstat .stk div { height:21px; line-height:21px; }
   tr.dstat > td.dl { color:#b9d3c3; font-size:12px; font-weight:600; text-align:right; }
-  tr.dstat > td.dv { padding-left:64px; }                /* lines the stats up with the names (photo sits to their left) */
+  tr.dstat > td.dv { padding-left:58px; }                /* lines the stats up with the names (photo sits to their left) */
   tr.dstat > td.dv { color:#fff; font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; text-align:left; }
   .dd .pstw { overflow-x:auto; }
   table.pst { border-collapse:collapse; width:auto; font-size:12.5px; }
@@ -826,11 +828,12 @@ function nextPanel(e, groupNums, rounds, byName) {
     const p = e.byGroup[g]; if (!p) return;
     const n = nextMatch(p.name, rounds, byName);
     if (!n) return;
-    if (n.done) { n.done.startsWith("Champion") ? live.push(`<div class="nl"><b>${esc(p.name)}</b> · ${n.done}</div>`)
+    if (n.done) { n.done.startsWith("Champion") ? live.push({ order: 1e16, html: `<div class="nl"><b>${esc(p.name)}</b> · ${n.done}</div>` })
                                                 : gone.push(`${esc(p.name)} (${n.done.replace("Out – ", "")})`); return; }
-    live.push(`<div class="nl"><b>${esc(p.name)}</b> vs ${esc(n.opp)} <span class="w">· ${ROUND_ABBR(n.round)} · ${esc(n.short || n.when)}</span></div>`);
+    live.push({ order: n.order, html: `<div class="nl"><b>${esc(p.name)}</b> vs ${esc(n.opp)} <span class="w">· ${ROUND_ABBR(n.round)} · ${esc(n.short || n.when)}</span></div>` });
   });
-  return `<div class="dd"><div class="ddl"><div class="hd">Next matches</div>${live.join("") || '<div class="nl">No picks left in the tournament.</div>'}` +
+  live.sort((x, y) => x.order - y.order);                 // in the order they'll be played
+  return `<div class="dd"><div class="ddl"><div class="hd">Next matches</div>${live.map(x => x.html).join("") || '<div class="nl">No picks left in the tournament.</div>'}` +
     (gone.length ? `<div class="outl">Eliminated: ${gone.join(", ")}</div>` : "") + `</div></div>`;
 }
 
@@ -839,7 +842,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
   note.hidden = !picksHidden();
   note.textContent = "🔒 Picks are hidden until the tournament starts on Friday, December 11 at 2:00 PM ET.";
   document.getElementById("bHead").innerHTML =
-    `<th class="c sticky1">#</th><th class="sticky2">Entrant</th><th class="c">Points</th><th class="c">Alive</th><th class="c">Record</th><th class="c"><span class="nc">180s</span></th><th class="c"><span class="nc">170 COs</span></th><th class="c">9-Dart</th>` +
+    `<th class="c sticky1">#</th><th class="sticky2">Entrant</th><th class="c">Points</th><th class="c stk2">Picks<br>Rem</th><th class="c">Wins</th><th class="c"><span class="nc">180s</span></th><th class="c"><span class="nc">170 COs</span></th><th class="c">9-Dart</th>` +
     groupNums.map(g => `<th>Group ${g}</th>`).join("");
   const key = e => Math.round(e.pts * 10) + "|" + e.alive + "|" + e.tb;
   entries.sort((a, b) => b.pts - a.pts || b.alive - a.alive || b.tb - a.tb || a.name.localeCompare(b.name));
@@ -859,7 +862,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
     const row = document.createElement("tr");
     row.className = "entry" + (isOpen ? " open" : "");
     row.innerHTML = `<td class="rank sticky1">${rank}</td><td class="who sticky2">${esc(e.name)}</td>` +
-      `<td class="c pts">${fmt(e.pts)}</td><td class="c">${e.alive}/${e.picks.length}</td><td class="c">${e.wins}-${e.losses}</td><td class="c">${e.n180}</td><td class="c">${e.n170}</td><td class="c">${e.n9}</td>${cells}`;
+      `<td class="c pts">${fmt(e.pts)}</td><td class="c">${e.alive}</td><td class="c">${e.wins}</td><td class="c">${e.n180}</td><td class="c">${e.n170}</td><td class="c">${e.n9}</td>${cells}`;
     // Drop-down: next matches fill the left side; each pick's record, 180s, 170 COs and 9-darters sit directly under it
     const STATS = [["Record", p => `${p.wins || 0}-${p.out ? 1 : 0}`], ["180s", p => p.n180 || 0], ["170 COs", p => p.n170 || 0], ["9-Darters", p => p.n9 || 0]];
     const dets = [];
@@ -1391,18 +1394,22 @@ function nextMatch(name, rounds, byName) {
   }
   let when = level === 1 ? `M${m.m} · ${r1Date(m.m)}` : ROUND_WHEN[level];
   let short = level === 1 ? sessShort(m.m) : ROUND_WHEN[level];           // "Dec 12 · AFT" for the leaderboard drop-down
+  let num = level === 1 ? m.m : null;                                      // match number, when known, for ordering
   if (level > 1 && LIVE.size) {
     const [lo, hi] = ROUND_RANGE[level], me = canon(p.name);
     for (let n = lo; n <= hi; n++) {
       const x = LIVE.get(n);
       if (!x || (canon(x.a) !== me && canon(x.b) !== me)) continue;
-      when = `M${n} · ${sessionWhen(n)}`; short = sessShort(n);
+      when = `M${n} · ${sessionWhen(n)}`; short = sessShort(n); num = n;
       const other = canon(x.a) === me ? x.b : x.a;
       if (other) opp = (byName.get(canon(other)) || { name: other }).name;
       break;
     }
   }
-  return { round: ROUND_LABEL[level], opp: opp || "TBD", when, short };
+  // order key: session start time when known (then match number), otherwise after everything scheduled in earlier rounds
+  const sess = num ? SESSIONS.find(x => x[0] === sessionOf(num)) : null;
+  const order = sess ? etDate(sess[1], sess[2], sess[3]).getTime() + num : 9e15 + level * 1e3;
+  return { round: ROUND_LABEL[level], opp: opp || "TBD", when, short, order };
 }
 
 function playerRow(name, match, seed, x, mini) {
