@@ -121,10 +121,10 @@
   tr.dstat > td.dv { padding-left:50px; }                /* lines the stats up with the names (photo sits to their left) */
   tr.dstat > td.dv { color:#fff; font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; text-align:left; }
   /* yellow label column, then pale green under the picks (matches the score cells above) */
-  tr.dstat > td.dl { background:var(--white); color:var(--dark); font-weight:700;
-                    position:sticky; left:32px; z-index:5; box-shadow:4px 0 0 var(--panel); }   /* slides with Next Matches, then locks right under the entrant column (width set in clipDropStats) */
+  tr.dstat > td.dl { background:var(--pale); color:var(--dark); font-weight:700;
+                    position:sticky; left:var(--dlLeft, 32px); z-index:5; box-shadow:4px 0 0 var(--panel); }   /* slides with Next Matches, then locks so its right edge meets the entrant column's (left set in clipDropStats) */
 
-  tr.dstat > td.dv { background:var(--pale); color:var(--ink); }
+  tr.dstat > td.dv { background:var(--white); color:var(--ink); }
   .dd .pstw { overflow-x:auto; }
   table.pst { border-collapse:collapse; width:auto; font-size:12.5px; }
   table.pst th, table.pst td { background:none; padding:2px 7px; border:0; text-align:center; white-space:nowrap; color:#dfeee5; }
@@ -815,9 +815,10 @@ function clipDropStats() {
     const stick = sc.querySelector("thead th.sticky2");
     if (!stick) return;
     const edge = stick.getBoundingClientRect().right;
-    // yellow label column: same width as the entrant column so their thick green lines line up
-    const w = Math.round(stick.getBoundingClientRect().width);
-    if (w) sc.querySelectorAll("tr.dstat > td.dl").forEach(td => { td.style.boxSizing = "border-box"; td.style.width = td.style.minWidth = td.style.maxWidth = w + "px"; });
+    // label column keeps the 9-Dart column's width and locks so its right edge (thick green line)
+    // lines up with the entrant column's
+    const dl = sc.querySelector("tr.dstat:not([hidden]) > td.dl");
+    if (edge && dl) sc.style.setProperty("--dlLeft", Math.round(edge - sc.getBoundingClientRect().left - sc.clientLeft - dl.getBoundingClientRect().width) + "px");
     // the pick stats disappear behind the sticky columns as they slide left
     sc.querySelectorAll("tr.dstat:not([hidden]) > td.dv").forEach(td => {
       const cut = Math.max(0, edge - td.getBoundingClientRect().left);
@@ -1511,11 +1512,12 @@ function fitFull() {
   if (!b) return;
   if (window.ResizeObserver && (!fullObs || fullObs.el !== wrap)) {      // re-fit when the tab becomes visible or the screen resizes
     if (fullObs) fullObs.disconnect();
-    fullObs = new ResizeObserver(() => fitFull()); fullObs.el = wrap; fullObs.observe(wrap);
+    fullObs = new ResizeObserver(() => fitFull()); fullObs.el = wrap; fullObs.observe(wrap); fullObs.observe(b);
   }
   if (!wrap.clientWidth) return;
   const k = Math.min(1, wrap.clientWidth / b.offsetWidth);   // offsetWidth/Height ignore the scale, so no reset is needed
-  const h = Math.ceil(b.offsetHeight * k) + "px";
+  const cs = getComputedStyle(wrap);   // wrap is border-box, so its padding has to be added on
+  const h = Math.ceil(b.offsetHeight * k + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) + 2 + "px";
   if (b.style.transform !== `scale(${k})`) b.style.transform = `scale(${k})`;
   if (wrap.style.height !== h) wrap.style.height = h;
   if (!b.querySelector("svg.flines")) drawFullLines(b, k);
