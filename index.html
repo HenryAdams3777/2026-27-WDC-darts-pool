@@ -46,10 +46,10 @@
   td.pk { background:var(--white); font-size:13px; line-height:1.25; }
   td.pk .v { display:block; font-size:11.5px; color:var(--muted); font-weight:600; }
   /* Pick cells once picks are revealed: faded headshot behind the surname */
-  td.pk.ph { position:relative; overflow:hidden; min-width:110px; height:42px; padding-left:46px; }
+  td.pk.ph { position:relative; overflow:hidden; min-width:114px; height:42px; padding-left:50px; }
   td.pk.ph > span { text-shadow:0 0 3px #fff, 0 0 2px #fff; }   /* keeps the name crisp where it overlaps a shoulder */
   /* headshot on the left of the name: zoomed in on the head (lower body cropped), edges faded */
-  td.pk.ph .pkbg { position:absolute; left:-18px; top:-9px; height:265%; width:auto; opacity:.9; pointer-events:none;
+  td.pk.ph .pkbg { position:absolute; left:-18px; top:-4px; height:265%; width:auto; opacity:.9; pointer-events:none;
                    -webkit-mask-image:linear-gradient(to right, transparent 8%, #000 19%);
                            mask-image:linear-gradient(to right, transparent 8%, #000 19%); }   /* only the left edge fades */
   td.pk.ph > span { position:relative; z-index:1; }
@@ -118,8 +118,11 @@
   tr.dstat > td.dl, tr.dstat > td.dv { padding:2px 10px 8px; }
   tr.dstat .stk div { height:21px; line-height:21px; }
   tr.dstat > td.dl { color:#b9d3c3; font-size:12px; font-weight:600; text-align:right; }
-  tr.dstat > td.dv { padding-left:46px; }                /* lines the stats up with the names (photo sits to their left) */
+  tr.dstat > td.dv { padding-left:50px; }                /* lines the stats up with the names (photo sits to their left) */
   tr.dstat > td.dv { color:#fff; font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; text-align:left; }
+  /* yellow label column, then pale green under the picks (matches the score cells above) */
+  tr.dstat > td.dl { background:var(--yellow); color:var(--dark); font-weight:700; }
+  tr.dstat > td.dv { background:var(--pale); color:var(--ink); }
   .dd .pstw { overflow-x:auto; }
   table.pst { border-collapse:collapse; width:auto; font-size:12.5px; }
   table.pst th, table.pst td { background:none; padding:2px 7px; border:0; text-align:center; white-space:nowrap; color:#dfeee5; }
@@ -603,7 +606,7 @@ const REFRESH_MINUTES = 2;
 // Entrants' picks stay hidden until the first darts are thrown: Fri 11 Dec 2026, 2:00 PM ET (19:00 UTC).
 const REVEAL_PICKS_AT = new Date("2026-12-11T19:00:00Z");
 // TEMPORARY: entrants whose picks show before the reveal (for checking the layout). Empty this list to hide them again.
-const PREVIEW_ENTRANTS = [];
+const PREVIEW_ENTRANTS = ["Henry Adams"];
 const hiddenFor = name => picksHidden() && !PREVIEW_ENTRANTS.some(n => norm(n) === norm(name));
 const picksHidden = () => Date.now() < REVEAL_PICKS_AT.getTime();
 
@@ -803,6 +806,21 @@ function setPanelWidth() {
   document.querySelectorAll(".scroll").forEach(sc => { if (sc.clientWidth) sc.style.setProperty("--panelw", (sc.clientWidth - 30) + "px"); });
 }
 addEventListener("resize", setPanelWidth);
+// In an open entrant's drop-down, the stat labels and numbers slide out of sight behind the
+// sticky seed + entrant columns when the table is scrolled sideways (like the rows above them)
+function clipDropStats() {
+  document.querySelectorAll("#board .scroll").forEach(sc => {
+    const stick = sc.querySelector("thead th.sticky2");
+    if (!stick) return;
+    const edge = stick.getBoundingClientRect().right;
+    sc.querySelectorAll("tr.dstat:not([hidden]) > td.dl, tr.dstat:not([hidden]) > td.dv").forEach(td => {
+      const cut = Math.max(0, edge - td.getBoundingClientRect().left);
+      td.style.clipPath = cut > 0 ? `inset(0 0 0 ${cut}px)` : "";
+    });
+  });
+}
+document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("scroll")) clipDropStats(); }, true);
+addEventListener("resize", clipDropStats);
 // Small pop-up with a player's World Championship matches so far
 function showTip(td) {
   const name = td.dataset.pl, list = (MATCHES.byPlayer.get(canon(name)) || []).filter(x => x.s1 !== "" || x.winner);
@@ -830,7 +848,7 @@ function nextPanel(e, groupNums, rounds, byName) {
     if (!n) return;
     if (n.done) { n.done.startsWith("Champion") ? live.push({ order: 1e16, html: `<div class="nl"><b>${esc(p.name)}</b> · ${n.done}</div>` })
                                                 : gone.push(`${esc(p.name)} (${n.done.replace("Out – ", "")})`); return; }
-    live.push({ order: n.order, html: `<div class="nl"><b>${esc(p.name)}</b> vs ${esc(n.opp)} <span class="w">· ${ROUND_ABBR(n.round)} · ${esc(n.short || n.when)}</span></div>` });
+    live.push({ order: n.order, html: `<div class="nl"><b>${esc(p.name)}</b> vs ${esc(n.opp)} <span class="w">· ${esc(String(n.short || n.when).replace(/ · .*$/, ""))}</span></div>` });
   });
   live.sort((x, y) => x.order - y.order);                 // in the order they'll be played
   return `<div class="dd"><div class="ddl"><div class="hd">Next matches</div>${live.map(x => x.html).join("") || '<div class="nl">No picks left in the tournament.</div>'}` +
@@ -886,6 +904,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
       dets.forEach(d => d.hidden = !show); row.classList.toggle("open", show);
       show ? openEntrants.add(e.name) : openEntrants.delete(e.name);
       if (!show) hideTip();
+      clipDropStats();
     };
     // While the entrant is open, hovering (or tapping) a pick shows that player's matches so far
     row.querySelectorAll("td.pk[data-pl]").forEach(td => {
@@ -1006,12 +1025,12 @@ function sessionOf(m) {
   return 36;
 }
 const ROUND_RANGE = { 1: [1, 64], 2: [65, 96], 3: [97, 112], 4: [113, 120], 5: [121, 124], 6: [125, 126], 7: [127, 127] };
-// "Dec 12 · AFT" / "Dec 12 · EVE"
+// "Dec 12" (date of the session)
 function sessShort(m) {
   const s = SESSIONS.find(x => x[0] === sessionOf(m));
   if (!s) return "";
   const [y, mo, da] = s[1].split("-").map(Number);
-  return `${new Date(Date.UTC(y, mo - 1, da, 12)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })} ${s[2] < 12 ? "AFT" : "EVE"}`;
+  return new Date(Date.UTC(y, mo - 1, da, 12)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 function sessionWhen(m) {
   const s = SESSIONS.find(x => x[0] === sessionOf(m));
@@ -1652,7 +1671,7 @@ async function load() {
     entries.forEach(e => e.picks.forEach(p => pickCount.set(p.name, (pickCount.get(p.name) || 0) + 1)));
 
     const { rounds } = buildBracket(byName);
-    renderBoard(entries, groupNums, rounds, byName); renderPlayers(players, pickCount, rounds, byName); renderBracket(byName); renderSchedule(byName); renderRules();
+    renderBoard(entries, groupNums, rounds, byName); clipDropStats(); renderPlayers(players, pickCount, rounds, byName); renderBracket(byName); renderSchedule(byName); renderRules();
     document.title = POOL_NAME;
     document.getElementById("updated").textContent =
       `${entries.length} entrants · updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` +
