@@ -383,7 +383,8 @@
 (function () {
   const SPEED = 0.75;                            // clip playback speed (1 = normal)
   // times below are seconds into the clip (clip time), so they stay in sync at any speed
-  const HEADER_IN = 2.0;                         // header text fades in, centred
+  const WELCOME_IN = 0.9;                        // "Welcome to the" fades in at the top first
+  const HEADER_IN = 2.0;                         // then the header text fades in, centred
   const HEADER_AT = 6.76, HEADER_MS = 850;       // header text rises to the top with his arm (0.85s real time)
   const GOLD_HOLD = 3100;                        // then the frozen last frame fades into the page over ~3s while the title slowly turns yellow
   // The clip ends on the arm-up frame just before the camera cut, holds it until the header has landed, then fades (0.5s).
@@ -415,9 +416,25 @@
   };
   // End of the clip: the frozen last frame dissolves away from the bottom up, revealing the home page,
   // while the title turns white → yellow at exactly the same pace (both driven by the same timer)
+  const freezeFrame = () => {
+    try {
+      const r = vid.getBoundingClientRect(), vw = vid.videoWidth, vh = vid.videoHeight;
+      if (!vw || !r.width) return;
+      const d = Math.min(2, window.devicePixelRatio || 1), c = document.createElement("canvas");
+      c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
+      const k = Math.max(c.width / vw, c.height / vh);               // same crop as object-fit: cover
+      c.getContext("2d").drawImage(vid, (c.width - vw * k) / 2, (c.height - vh * k) / 2, vw * k, vh * k);
+      const cs = getComputedStyle(vid);
+      Object.assign(c.style, { position: "absolute", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px",
+                               inset: "auto", filter: "none", webkitMaskImage: cs.webkitMaskImage || "", maskImage: cs.maskImage || "" });
+      c.style.left = r.left + "px"; c.style.top = r.top + "px";
+      vid.after(c); vid.style.visibility = "hidden";
+    } catch (e) {}
+  };
   const dissolve = (ms) => {
     if (finished) return; finished = true;
     el.style.pointerEvents = "none";
+    freezeFrame();                                // phones (iPhone Safari) won't mask a playing <video>, so swap in a still copy
     const skip = el.querySelector(".skip"); if (skip) skip.style.opacity = "0";
     const h1 = fly && fly.querySelector("h1");
     if (h1) h1.style.setProperty("transition", "none", "important");
@@ -451,11 +468,15 @@
     fly.dataset.dy = (window.innerHeight / 2 - r.top - r.height / 2);
     fly.style.transform = `translateY(${fly.dataset.dy}px)`;
     document.body.appendChild(fly); extras.push(fly);
-    top = document.createElement("div");          // "Welcome to the" at the top of the clip
+    fly.getBoundingClientRect();
+    fly.classList.add("on");
+  };
+  const welcomeIn = () => {                      // "Welcome to the" at the top of the clip, a little before the title
+    top = document.createElement("div");
     top.className = "intro-top"; top.textContent = "Welcome to the";
     document.body.appendChild(top); extras.push(top);
-    fly.getBoundingClientRect();
-    fly.classList.add("on"); top.classList.add("on");
+    top.getBoundingClientRect();
+    top.classList.add("on");
   };
   const rollHeader = () => {                     // ...and follows his hand up to its spot at the top
     if (!fly) headerIn();
@@ -478,6 +499,7 @@
     if (finished) return;
     const t = vid.currentTime;
     drawBg();
+    once("wi", WELCOME_IN, welcomeIn, t);
     once("hi", HEADER_IN, headerIn, t);
     once("h", HEADER_AT, rollHeader, t);
     requestAnimationFrame(tick);
@@ -631,7 +653,7 @@ const REFRESH_MINUTES = 2;
 // Entrants' picks stay hidden until the first darts are thrown: Fri 11 Dec 2026, 2:00 PM ET (19:00 UTC).
 const REVEAL_PICKS_AT = new Date("2026-12-11T19:00:00Z");
 // TEMPORARY: entrants whose picks show before the reveal (for checking the layout). Empty this list to hide them again.
-const PREVIEW_ENTRANTS = ["Henry Adams"];
+const PREVIEW_ENTRANTS = [];
 const hiddenFor = name => picksHidden() && !PREVIEW_ENTRANTS.some(n => norm(n) === norm(name));
 const picksHidden = () => Date.now() < REVEAL_PICKS_AT.getTime();
 
