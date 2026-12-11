@@ -689,11 +689,14 @@ const REVEAL_PICKS_AT = new Date("2026-12-11T19:00:00Z");
 // Leaderboard pick photo: the name runs about 20% of the way over the photo's left side.
 // The photo is pinned to the cell's right edge, so the cell's right padding = 80% of the photo's width
 // (photo is 312% of the 42px row tall; its width follows the image's shape).
-const PICK_PHOTO_H = 42 * 3.12, PICK_NAME_OVERLAP = 0.20;
+// PICK_RIGHT_CROP trims empty space off the right of each photo (the part past the cell's right edge is hidden).
+// Both are fractions of the photo's width.
+const PICK_PHOTO_H = 42 * 3.12, PICK_NAME_OVERLAP = 0.35, PICK_RIGHT_CROP = 0.28;
 function fitPickPhoto(img) {
-  const td = img.closest("td"); if (!td || !img.naturalHeight) return;
+  const td = img.closest("td"), wrap = img.closest(".pkw"); if (!td || !img.naturalHeight) return;
   const w = PICK_PHOTO_H * img.naturalWidth / img.naturalHeight;
-  td.style.paddingRight = Math.round(w * (1 - PICK_NAME_OVERLAP)) + "px";
+  if (wrap) wrap.style.right = -Math.round(w * PICK_RIGHT_CROP) + "px";
+  td.style.paddingRight = Math.round(w * (1 - PICK_NAME_OVERLAP - PICK_RIGHT_CROP)) + "px";
 }
 const PREVIEW_ENTRANTS = [];
 const hiddenFor = name => picksHidden() && !PREVIEW_ENTRANTS.some(n => norm(n) === norm(name));
