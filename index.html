@@ -691,7 +691,7 @@ const REVEAL_PICKS_AT = new Date("2026-12-11T19:00:00Z");
 // (photo is 312% of the 42px row tall; its width follows the image's shape).
 // PICK_RIGHT_CROP trims empty space off the right of each photo (the part past the cell's right edge is hidden).
 // Both are fractions of the photo's width.
-const PICK_PHOTO_H = 42 * 3.12, PICK_NAME_OVERLAP = 0.35, PICK_RIGHT_CROP = 0.28;
+const PICK_PHOTO_H = 42 * 3.12, PICK_NAME_OVERLAP = 0.25, PICK_RIGHT_CROP = 0.22;
 function fitPickPhoto(img) {
   const td = img.closest("td"), wrap = img.closest(".pkw"); if (!td || !img.naturalHeight) return;
   const w = PICK_PHOTO_H * img.naturalWidth / img.naturalHeight;
