@@ -640,7 +640,12 @@
       </div>
       <div class="box"><h2>Entry fee &amp; payouts</h2>
         <p><b>$20 to enter</b>: Venmo <b>@HenryAdams3777</b> (put your entry name in the description).</p>
-        <p>Payout structure TBD based on the number of entries. Top ~10% paid out (minimum top 3).</p>
+        <p><b>Payout structure:</b></p>
+        <ul>
+          <li><b>1st:</b> $300</li>
+          <li><b>2nd:</b> $140</li>
+          <li><b>3rd:</b> $60</li>
+        </ul>
       </div>
       <div class="box"><h2>Tournament format</h2>
         <p class="sub2" style="margin:0 0 6px">Sets are best of 5 legs</p>
@@ -1508,16 +1513,6 @@ function showPreview(a, b, m, level) {
       ${textRow("Best Result", (HA || {}).best, (HB || {}).best, cmp(bestRank(HA && HA.best), bestRank(HB && HB.best)))}
     </div>` : "";
   const when = m ? sessionWhen(m) : (ROUND_WHEN[level] || "");
-  const RSHORT = { "Round 1": "R1", "Round 2": "R2", "Round 3": "R3", "Round 4": "R4", "Quarter-Final": "QF", "Semi-Final": "SF", "Final": "F" };
-  const prevList = name => (MATCHES.byPlayer.get(canon(name)) || []).map(x => {
-    const s = side(x, name), o = P(s.opp);
-    const res = s.won ? `<span class="W">W</span> ${esc(s.me)}–${esc(s.them)}` : s.lost ? `<span class="L">L</span> ${esc(s.me)}–${esc(s.them)}` : `${esc(s.me)}–${esc(s.them)}`;
-    return `<div class="pm" data-match="${x.m}" title="Click for match stats"><span class="rd">${RSHORT[x.round] || ""}</span>
-      <span class="op">${res} vs ${o.seed ? `<span style="color:var(--yellow)">(${esc(o.seed)})</span> ` : ""}${esc(o.name)}</span>
-      <span class="av">${x.avg[s.i] ? `Avg ${esc(x.avg[s.i])}` : ""}${x.t180[s.i] !== "" ? ` · ${esc(x.t180[s.i])}×180` : ""}</span></div>`;
-  }).join("");
-  const pA = a ? prevList(a) : "", pB = b ? prevList(b) : "";
-  const prevHtml = pA || pB ? `<h3>Previous matches</h3><div class="prev"><div>${pA || '<div class="none" style="color:#8fae9c;font-style:italic">No matches yet</div>'}</div><div>${pB || '<div class="none" style="color:#8fae9c;font-style:italic">No matches yet</div>'}</div></div>` : "";
   document.getElementById("mbody").innerHTML = `
     <div class="mwhen">${ROUND_LABEL[level] || ""}${m ? ` · Match ${m}` : ""}${when ? ` · ${esc(when)}` : ""} · <span class="pv">Preview</span></div>
     <div class="hs">
@@ -1525,7 +1520,6 @@ function showPreview(a, b, m, level) {
       <div class="vs">vs</div>
       <div class="side r">${photo(b)}<div class="nm">${esc(pb.name)}${sd(pb)}${flagImg(pb.name).replace('class="fl"', 'class="fl" style="margin:0 0 0 6px"')}</div></div>
     </div>
-    ${prevHtml}
     <h3>2026 season</h3>
     <div class="stats">
       ${statBar("3-Dart Average", A.avg, B.avg)}${statBar("First 9 Average", A.f9, B.f9)}${statBar("Checkout %", A.co, B.co)}${statBar("180s per Leg", A.t180, B.t180)}
