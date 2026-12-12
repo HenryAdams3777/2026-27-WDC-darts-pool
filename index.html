@@ -158,6 +158,7 @@
   .pickedby { margin:10px 0 0; font-size:13.5px; } .pickedby b { color:var(--yellow); }
   a.tobracket { display:inline-block; margin-top:8px; color:var(--yellow); font-weight:400; font-style:italic; font-size:13.5px; text-decoration:none; }
   a.tobracket:hover { text-decoration:underline; }
+  #mbody a.tobracket.mlink { display:block; text-align:center; margin-top:14px; }
   .match.flash { animation:mflash 1.2s ease-in-out 3; }
   @keyframes mflash { 50% { box-shadow:0 0 0 3px var(--yellow); } }
   td.pk.hid { color:var(--win); font-weight:800; font-size:18px; text-align:center; }
@@ -1232,6 +1233,15 @@ function side(x, name) {
 }
 
 let CUR_BYNAME = new Map();
+// "View … on the bracket ›" link for the popups (left out when the popup was opened from the Bracket tab)
+function bracketLink(a, b, late) {
+  if (document.querySelector(".tabs > .tab.on")?.dataset.t === "bracket") return "";
+  const who = a || b;
+  if (!who) return "";
+  if (late) return `<a class="tobracket mlink" href="#" data-goq="5" data-gop="${esc(who)}">View Semi-Finals &amp; Final on the bracket ›</a>`;
+  const q = (CUR_BYNAME.get(canon(who)) || {}).quad, qi = QUARTERS.indexOf(q);
+  return qi >= 0 ? `<a class="tobracket mlink" href="#" data-goq="${qi + 1}" data-gop="${esc(who)}">View ${esc(q)} quadrant on the bracket ›</a>` : "";
+}
 let OPEN_MATCH = 0;   // match number shown in the popup (re-drawn on each data refresh while it's live)
 function showMatch(m) {
   const x = MATCHES.byNum.get(m);
@@ -1267,6 +1277,7 @@ function showMatch(m) {
     ${legsLine}
     <h3>${x.live ? "Live statistics" : "Match statistics"}</h3>
     <div class="stats">${rows || '<div class="mnote">No stats yet.</div>'}</div>
+    ${bracketLink(x.p1, x.p2, x.m >= 125)}
 `;
   document.getElementById("modal").hidden = false;
 }
@@ -1524,7 +1535,8 @@ function showPreview(a, b, m, level) {
     </div>
     ${recentSection(a, b)}
     ${H2H.length && a && b ? h2hSection(a, b) : ""}
-    ${histHtml}`;
+    ${histHtml}
+    ${bracketLink(a, b, (m && m >= 125) || level >= 6)}`;
   document.getElementById("modal").hidden = false;
 }
 // Players tab → that player's quadrant on the Bracket tab, scrolled to their first match
@@ -1532,6 +1544,7 @@ document.addEventListener("click", e => {
   const a = e.target.closest("[data-goq]");
   if (!a) return;
   e.preventDefault();
+  closeModal();
   bracketView = +a.dataset.goq;
   document.querySelector('.tabs > .tab[data-t="bracket"]').click();
   renderBracket(CUR_BYNAME);
