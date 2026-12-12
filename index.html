@@ -301,6 +301,7 @@
             background:rgba(4,30,22,.72); padding:4px 10px 5px; border-radius:3px; box-shadow:0 2px 10px rgba(0,0,0,.35);
             text-shadow:0 1px 2px rgba(0,0,0,.9); }
   .hs .nm .sd { color:var(--yellow); font-size:13px; margin:0 4px; }
+  .hs .nm .ngrp { display:block; font-size:11.5px; font-weight:600; color:#b9d3c3; letter-spacing:.03em; margin-top:2px; }
   .hs .vs.sc { font-size:44px; color:#b9d3c3; display:flex; gap:8px; align-items:center; }
   .hs .vs.sc .w { color:var(--yellow); }
   .hs .vs.sc .cl { font-size:30px; opacity:.6; }
@@ -1247,6 +1248,8 @@ function bracketLink(a, b, late) {
   const q = (CUR_BYNAME.get(canon(who)) || {}).quad, qi = QUARTERS.indexOf(q);
   return qi >= 0 ? `<a class="tobracket mlink" href="#" data-goq="${qi + 1}" data-gop="${esc(who)}">View ${esc(q)} quadrant on the bracket ›</a>` : "";
 }
+// small "Group 7" line under a player's name in the popup banners
+const grpLine = p => p && p.group ? `<span class="ngrp">${esc(p.group)}</span>` : "";
 let OPEN_MATCH = 0;   // match number shown in the popup (re-drawn on each data refresh while it's live)
 function showMatch(m) {
   const x = MATCHES.byNum.get(m);
@@ -1275,9 +1278,9 @@ function showMatch(m) {
   document.getElementById("mbody").innerHTML = `
     <div class="mwhen">${x.round} · Match ${x.m} · ${esc(sessionWhen(x.m))}${status}</div>
     <div class="hs">
-      <div class="side l ${x.winner && !w1 ? "lost" : ""}">${headshot(a.name)}<div class="nm">${sd(a)}${flagImg(a.name)}${esc(a.name)}</div></div>
+      <div class="side l ${x.winner && !w1 ? "lost" : ""}">${headshot(a.name)}<div class="nm">${sd(a)}${flagImg(a.name)}${esc(a.name)}${grpLine(a)}</div></div>
       <div class="vs sc"><span class="${w1 ? "w" : ""}">${esc(x.s1 === "" ? "–" : x.s1)}</span><span class="cl">:</span><span class="${w2 ? "w" : ""}">${esc(x.s2 === "" ? "–" : x.s2)}</span></div>
-      <div class="side r ${x.winner && !w2 ? "lost" : ""}">${headshot(b.name)}<div class="nm">${esc(b.name)}${sd(b)}${flagImg(b.name).replace('class="fl"', 'class="fl" style="margin:0 0 0 6px"')}</div></div>
+      <div class="side r ${x.winner && !w2 ? "lost" : ""}">${headshot(b.name)}<div class="nm">${esc(b.name)}${sd(b)}${flagImg(b.name).replace('class="fl"', 'class="fl" style="margin:0 0 0 6px"')}${grpLine(b)}</div></div>
     </div>
     ${legsLine}
     <h3>${x.live ? "Live statistics" : "Match statistics"}</h3>
@@ -1516,9 +1519,9 @@ function showPreview(a, b, m, level) {
   document.getElementById("mbody").innerHTML = `
     <div class="mwhen">${ROUND_LABEL[level] || ""}${m ? ` · Match ${m}` : ""}${when ? ` · ${esc(when)}` : ""} · <span class="pv">Preview</span></div>
     <div class="hs">
-      <div class="side l">${photo(a)}<div class="nm">${sd(pa)}${flagImg(pa.name)}${esc(pa.name)}</div></div>
+      <div class="side l">${photo(a)}<div class="nm">${sd(pa)}${flagImg(pa.name)}${esc(pa.name)}${grpLine(pa)}</div></div>
       <div class="vs">vs</div>
-      <div class="side r">${photo(b)}<div class="nm">${esc(pb.name)}${sd(pb)}${flagImg(pb.name).replace('class="fl"', 'class="fl" style="margin:0 0 0 6px"')}</div></div>
+      <div class="side r">${photo(b)}<div class="nm">${esc(pb.name)}${sd(pb)}${flagImg(pb.name).replace('class="fl"', 'class="fl" style="margin:0 0 0 6px"')}${grpLine(pb)}</div></div>
     </div>
     <h3>2026 season</h3>
     <div class="stats">
