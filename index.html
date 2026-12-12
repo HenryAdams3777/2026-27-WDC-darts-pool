@@ -155,7 +155,11 @@
   td.pn .pquad { font-size:11.5px; font-weight:500; color:#5b7a68; }
   tr.prow.isout td, tr.prow.isout td.pts, tr.prow.isout .pquad, tr.prow.isout td.status-out { color:#a3b3aa !important; }   /* eliminated: all grey */
   tr.prow.isout .fl { filter:grayscale(1); opacity:.6; }
-  .pickedby { margin:0 0 8px; font-size:13.5px; } .pickedby b { color:var(--yellow); }
+  .pickedby { margin:10px 0 0; font-size:13.5px; } .pickedby b { color:var(--yellow); }
+  a.tobracket { display:inline-block; margin-top:8px; color:var(--yellow); font-weight:400; font-style:italic; font-size:13.5px; text-decoration:none; }
+  a.tobracket:hover { text-decoration:underline; }
+  .match.flash { animation:mflash 1.2s ease-in-out 3; }
+  @keyframes mflash { 50% { box-shadow:0 0 0 3px var(--yellow); } }
   td.pk.hid { color:var(--win); font-weight:800; font-size:18px; text-align:center; }
   /* Entrant drop-down: next matches on the left, picks' stats on the right */
   .dd { display:flex; flex-wrap:wrap; gap:14px 36px; align-items:flex-start; padding:2px 0 4px; }
@@ -1121,7 +1125,9 @@ function renderPlayers(players, pickCount, rounds, byName) {
       <td class="c ${sc}">${esc(p.stageTxt)}</td>`;
     const det = document.createElement("tr");
     det.className = "det"; det.hidden = !isOpen;
-    det.innerHTML = `<td colspan="${cols.length}"><div class="sticky-left">${pickedLine}${historyPanel(p, rounds, byName)}</div></td>`;
+    const qi = QUARTERS.indexOf(p.quad);
+    const bLink = qi >= 0 ? `<a class="tobracket" href="#" data-goq="${qi + 1}" data-gop="${esc(p.name)}">View ${esc(p.quad)} quadrant on the bracket ›</a>` : "";
+    det.innerHTML = `<td colspan="${cols.length}"><div class="sticky-left">${historyPanel(p, rounds, byName)}${pickedLine}${bLink}</div></td>`;
     row.querySelector("td.pn").onclick = () => {
       det.hidden = !det.hidden; row.classList.toggle("open", !det.hidden);
       det.hidden ? openPlayers.delete(p.name) : openPlayers.add(p.name);
@@ -1521,6 +1527,18 @@ function showPreview(a, b, m, level) {
     ${histHtml}`;
   document.getElementById("modal").hidden = false;
 }
+// Players tab → that player's quadrant on the Bracket tab, scrolled to their first match
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-goq]");
+  if (!a) return;
+  e.preventDefault();
+  bracketView = +a.dataset.goq;
+  document.querySelector('.tabs > .tab[data-t="bracket"]').click();
+  renderBracket(CUR_BYNAME);
+  const who = canon(a.dataset.gop);
+  const box = [...document.querySelectorAll("#bracketBody .match")].find(m => [...m.querySelectorAll(".nm")].some(n => canon(n.getAttribute("title") || n.textContent) === who));
+  if (box) { box.scrollIntoView({ behavior: "smooth", block: "center" }); box.classList.add("flash"); setTimeout(() => box.classList.remove("flash"), 3800); }
+});
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-pa]");
   if (t) showPreview(t.dataset.pa, t.dataset.pb, +t.dataset.m || 0, +t.dataset.level);
