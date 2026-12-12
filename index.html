@@ -371,6 +371,9 @@
 
   /* Player match history dropdown */
   tr.prow td.pn { cursor:pointer; }
+  #stats tr.prow, #stats tr.prow td { cursor:pointer; }
+  #stats td .zero { color:#a9bdb1; }
+  #stats th { cursor:pointer; white-space:nowrap; }
   tr.prow td.pn::after { content:" ▾"; color:var(--muted); font-size:12px; }
   tr.prow.open td.pn::after { content:" ▴"; }
   table.hist { width:auto; min-width:640px; border-spacing:0 2px; font-size:13px; }
@@ -586,7 +589,7 @@
     <button class="tab" data-t="players">Players</button>
     <button class="tab" data-t="bracket">Bracket</button>
     <button class="tab" data-t="schedule">Schedule</button>
-    <button class="tab" data-t="rules">Scoring</button>
+    <button class="tab" data-t="stats">Stats</button>
   </div>
 
   <section id="home" class="on">
@@ -687,8 +690,12 @@
     <div id="scheduleBody"></div>
   </section>
 
-  <section id="rules">
-    <div class="rules" id="rulesBox"></div>
+  <section id="stats">
+    <div class="scroll"><table>
+      <thead><tr id="tsHead"></tr></thead>
+      <tbody id="tsBody"></tbody>
+    </table></div>
+    <div class="sub note">Tournament totals from every match so far. Click a player's name for their match history (click a match for full stats). Click a column header to sort. 95+/100+/105+/110+ = finished matches with a 3-dart average at or above that number.</div>
   </section>
 </div>
 
@@ -711,6 +718,7 @@ const MATCHES_GID = "850698682";
 const STATS_GID = "455185706";
 const HISTORY_GID = "1211148157";
 const HEADSHOTS_GID = "216258421";
+const TSTATS_GID = "929430881";          // the "Tournament Stats" tab (per-player tournament totals)
 const H2H_GID = "354803662";                // the "H2H Results" tab (past meetings between players)          // the "Headshots" tab (A = player, B = image URL)           // the past results tab (World Championship history)              // the "2026stats" tab (pre-match preview stats + events won)            // the "Results Import" tab (match scores + stats)
 
 // Points for each stage reached and for each bonus.
@@ -760,6 +768,7 @@ const STATS_CSV_URL = STATS_GID ? pubCsv(STATS_GID) : "";
 const HISTORY_CSV_URL = HISTORY_GID ? pubCsv(HISTORY_GID) : "";
 const HEADSHOTS_CSV_URL = HEADSHOTS_GID ? pubCsv(HEADSHOTS_GID) : "";
 const H2H_CSV_URL = H2H_GID ? pubCsv(H2H_GID) : "";
+const TSTATS_CSV_URL = TSTATS_GID ? pubCsv(TSTATS_GID) : "";
 
 const ROUND_NAMES = ["Round 1","Round 2","Round 3","Round 4","Quarter-Final","Semi-Final","Final","Champion"];
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’‘]/g,"'").toLowerCase().replace(/\s+/g," ").trim();
@@ -1853,16 +1862,62 @@ function renderToday(byName) {
   box.hidden = false;
 }
 
-function renderRules() {
-  const rounds = ROUND_POINTS.map(r => `<div class="row"><span>${r.stage}</span><span>+${r.pts}</span></div>`).join("");
-  document.getElementById("rulesBox").innerHTML =
-    `<div class="box"><h2>Progress points</h2>${rounds}</div>
-     <div class="box"><h2>Bonus points</h2>
-       <div class="row"><span>Each 180</span><span>${PTS_180}</span></div>
-       <div class="row"><span>Each 170 checkout</span><span>${PTS_170}</span></div>
-       <div class="row"><span>Each nine-dart finish</span><span>${PTS_9DART}</span></div></div>
-     <div class="box"><h2>Multipliers</h2><div class="row"><span>Groups 1–6</span><span>1x</span></div><div class="row"><span>Groups 7–8</span><span>2x</span></div><div class="row"><span>Groups 9–12</span><span>3x</span></div><div style="margin-top:6px">Players from Groups 7–12 will have every point multiplied, including progress and bonus points.</div></div>
-     <div class="box"><h2>Tiebreaker</h2>If entrants are tied on points, the entrant with more picks still alive ranks higher. If still tied, the tie is broken by the combined number of 180s, 170 checkouts and nine-dart finishes hit by all 12 of their picks (higher wins). Actual counts are used, not multiplied.</div>`;
+/* ---------- Stats tab (Tournament Stats sheet tab) ---------- */
+let TSTATS = [];
+function readTStats(rows) {
+  const hi = rows.findIndex(r => r.some(c => norm(c) === "player"));
+  if (hi < 0) return [];
+  const H = rows[hi], g = (...n) => col(H, ...n);
+  const C = { name: g("player"), m: g("matches"), t180: g("180s"), t170: g("170 cos", "170s"), n9: g("9-darters", "9 darters", "9-dart"),
+              co: g("checkout %", "checkout"), hi: g("high checkout", "high co"),
+              a95: g("95+ avg matches", "95+"), a100: g("100+ avg matches", "100+"), a105: g("105+ avg matches", "105+"), a110: g("110+ avg matches", "110+") };
+  const v = (r, i) => i >= 0 ? String(r[i] ?? "").trim() : "";
+  const n = (r, i) => { const x = parseFloat(v(r, i).replace(/[^0-9.\-]/g, "")); return isNaN(x) ? 0 : x; };
+  return rows.slice(hi + 1).filter(r => v(r, C.name)).map(r => {
+    const coTxt = v(r, C.co); let co = parseFloat(coTxt.replace(/[^0-9.]/g, ""));
+    if (!isNaN(co) && !/%/.test(coTxt) && co <= 1) co *= 100;            // 0.42 → 42 if the cell isn't formatted as %
+    return { name: v(r, C.name), m: n(r, C.m), t180: n(r, C.t180), t170: n(r, C.t170), n9: n(r, C.n9), co: isNaN(co) ? -1 : co,
+             hi: n(r, C.hi), a95: n(r, C.a95), a100: n(r, C.a100), a105: n(r, C.a105), a110: n(r, C.a110) };
+  });
+}
+let tsSort = { key: "t180", dir: -1 };
+const openStats = new Set();
+function renderStatsTab(rounds, byName) {
+  const cols = [["name", "Player"], ["m", "Matches", "c"], ["t180", "180s", "c"], ["t170", "170 COs", "c"], ["n9", "9-Darters", "c"],
+                ["co", "Checkout %", "c"], ["hi", "High CO", "c"], ["a95", "95+", "c"], ["a100", "100+", "c"], ["a105", "105+", "c"], ["a110", "110+", "c"]];
+  const head = document.getElementById("tsHead");
+  head.innerHTML = cols.map(([k, l, c]) => `<th class="${c || ""} ${tsSort.key === k ? "sorted" : ""}" data-k="${k}">${["180s", "170 COs"].includes(l) ? `<span class="nc">${l}</span>` : l}${tsSort.key === k ? (tsSort.dir < 0 ? " ▾" : " ▴") : ""}</th>`).join("");
+  head.querySelectorAll("th").forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    tsSort = { key: k, dir: tsSort.key === k ? -tsSort.dir : (k === "name" ? 1 : -1) };
+    renderStatsTab(rounds, byName);
+  });
+  const tb = document.getElementById("tsBody"); tb.innerHTML = "";
+  if (!TSTATS.length) { tb.innerHTML = `<tr><td colspan="${cols.length}" class="who">No stats yet.</td></tr>`; return; }
+  const { key, dir } = tsSort;
+  const list = TSTATS.slice().sort((a, b) => key === "name" ? a.name.localeCompare(b.name) * dir
+                                     : ((a[key] - b[key]) * dir) || a.name.localeCompare(b.name));
+  for (const st of list) {
+    const p = byName.get(canon(st.name)) || byName.get(norm(st.name)) || { name: st.name };
+    const isOpen = openStats.has(st.name), out = p.cls === "out";
+    const row = document.createElement("tr");
+    row.className = "prow" + (isOpen ? " open" : "") + (out ? " isout" : "");
+    const z = v => v ? v : '<span class="zero">0</span>';
+    row.innerHTML = `<td class="who pn" title="Click for match history">${flagImg(p.name)}${esc(p.name)}</td>
+      <td class="c">${st.m}</td><td class="c">${z(st.t180)}</td><td class="c">${z(st.t170)}</td><td class="c">${z(st.n9)}</td>
+      <td class="c">${st.co < 0 ? "–" : st.co.toFixed(1) + "%"}</td><td class="c">${st.hi || "–"}</td>
+      <td class="c">${z(st.a95)}</td><td class="c">${z(st.a100)}</td><td class="c">${z(st.a105)}</td><td class="c">${z(st.a110)}</td>`;
+    const det = document.createElement("tr");
+    det.className = "det"; det.hidden = !isOpen;
+    const qi = QUARTERS.indexOf(p.quad);
+    const bLink = qi >= 0 ? `<a class="tobracket" href="#" data-goq="${qi + 1}" data-gop="${esc(p.name)}">View ${esc(p.quad)} quadrant on the bracket ›</a>` : "";
+    det.innerHTML = `<td colspan="${cols.length}"><div class="sticky-left">${historyPanel(p, rounds, byName)}${bLink}</div></td>`;
+    row.onclick = () => {
+      det.hidden = !det.hidden; row.classList.toggle("open", !det.hidden);
+      det.hidden ? openStats.delete(st.name) : openStats.add(st.name);
+    };
+    tb.append(row, det);
+  }
 }
 
 async function getCSV(url) {
@@ -1879,12 +1934,14 @@ async function load() {
     else [pRows, eRows, rRows, sRows] = await Promise.all([getCSV(PLAYERS_CSV_URL), getCSV(ENTRIES_CSV_URL),
                                                     RESULTS_CSV_URL ? getCSV(RESULTS_CSV_URL) : Promise.resolve(null),
                                                     SCHEDULE_CSV_URL ? getCSV(SCHEDULE_CSV_URL).catch(() => null) : Promise.resolve(null)]);
-    let hRows, hsRows, h2Rows;
-    [mRows, stRows, hRows, hsRows, h2Rows] = await Promise.all([MATCHES_CSV_URL ? getCSV(MATCHES_CSV_URL).catch(() => null) : null,
+    let hRows, hsRows, h2Rows, tsRows;
+    [mRows, stRows, hRows, hsRows, h2Rows, tsRows] = await Promise.all([MATCHES_CSV_URL ? getCSV(MATCHES_CSV_URL).catch(() => null) : null,
                                          STATS_CSV_URL ? getCSV(STATS_CSV_URL).catch(() => null) : null,
                                          HISTORY_CSV_URL ? getCSV(HISTORY_CSV_URL).catch(() => null) : null,
                                          HEADSHOTS_CSV_URL ? getCSV(HEADSHOTS_CSV_URL).catch(() => null) : null,
-                                         H2H_CSV_URL ? getCSV(H2H_CSV_URL).catch(() => null) : null]);
+                                         H2H_CSV_URL ? getCSV(H2H_CSV_URL).catch(() => null) : null,
+                                         TSTATS_CSV_URL ? getCSV(TSTATS_CSV_URL).catch(() => null) : null]);
+    TSTATS = tsRows ? readTStats(tsRows) : [];
     H2H = h2Rows ? readH2H(h2Rows) : [];
     HEADSHOTS = hsRows ? readHeadshots(hsRows) : new Map();
     HISTORY = hRows ? readHistory(hRows) : new Map();
@@ -1903,7 +1960,7 @@ async function load() {
     entries.forEach(e => e.picks.forEach(p => { if (!pickedBy.has(p.name)) pickedBy.set(p.name, []); pickedBy.get(p.name).push(e.name); }));
 
     const { rounds } = buildBracket(byName);
-    renderBoard(entries, groupNums, rounds, byName); clipDropStats(); renderPlayers(players, pickCount, rounds, byName); renderBracket(byName); renderSchedule(byName); renderToday(byName); renderRules();
+    renderBoard(entries, groupNums, rounds, byName); clipDropStats(); renderPlayers(players, pickCount, rounds, byName); renderBracket(byName); renderSchedule(byName); renderToday(byName); renderStatsTab(rounds, byName);
     { const x = OPEN_MATCH && MATCHES.byNum.get(OPEN_MATCH); if (x && x.live && !document.getElementById("modal").hidden) showMatch(OPEN_MATCH); }
     document.title = POOL_NAME;
     document.getElementById("updated").textContent =
