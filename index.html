@@ -152,6 +152,10 @@
   .nx .outl { color:#8fa89a; font-size:13px; margin-top:8px; grid-column:1/-1; border:0; }
   .nx .hd { grid-column:1/-1; font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow); font-size:16px; border:0; padding-bottom:0; }
   td.who.quad { font-size:12px; font-weight:500; color:#3d5a4a; }
+  td.pn .pquad { font-size:11.5px; font-weight:500; color:#5b7a68; }
+  tr.prow.isout td, tr.prow.isout td.pts, tr.prow.isout .pquad, tr.prow.isout td.status-out { color:#a3b3aa !important; }   /* eliminated: all grey */
+  tr.prow.isout .fl { filter:grayscale(1); opacity:.6; }
+  .pickedby { margin:0 0 8px; font-size:13.5px; } .pickedby b { color:var(--yellow); }
   td.pk.hid { color:var(--win); font-weight:800; font-size:18px; text-align:center; }
   /* Entrant drop-down: next matches on the left, picks' stats on the right */
   .dd { display:flex; flex-wrap:wrap; gap:14px 36px; align-items:flex-start; padding:2px 0 4px; }
@@ -1067,19 +1071,28 @@ function historyPanel(p, rounds, byName) {
 }
 
 let playerSort = { key: "order", dir: 1 };
+let pickedBy = new Map();   // player name → entrant names who picked them (filled on load)
 function renderPlayers(players, pickCount, rounds, byName) {
   const cols = [
-    ["name","Player"],["quad","Quadrant"],["odds","Odds","c"],["status","Status"],["n180","180s","c"],["n170","170 COs","c"],
-    ["n9","9-Dart","c"],["picked","Picked","c"],["pts","Points","c"],
+    ["name","Player"],["picked","Picks","c"],["pts","Points","c"],["wins","Wins","c"],["n180","180s","c"],["n170","170 COs","c"],
+    ["n9","9-Dart","c"],["oddsN","Odds","c"],["stage","Status","c"],
   ];
   const head = document.getElementById("pHead");
   head.innerHTML = cols.map(([k, l, n]) => `<th class="${n || ""}" data-k="${k}">${["180s", "170 COs"].includes(l) ? `<span class="nc">${l}</span>` : l}</th>`).join("");
   head.querySelectorAll("th").forEach(th => th.onclick = () => {
     const k = th.dataset.k;
-    playerSort = { key: k, dir: playerSort.key === k ? -playerSort.dir : (["pts","n180","n170","n9","picked"].includes(k) ? -1 : 1) };
+    playerSort = { key: k, dir: playerSort.key === k ? -playerSort.dir : (["pts","n180","n170","n9","picked","wins","stage"].includes(k) ? -1 : 1) };
     renderPlayers(players, pickCount, rounds, byName);
   });
-  const list = players.map((p, i) => ({ ...p, order: i, picked: pickCount.get(p.name) || 0 }));
+  // Status: the round they're in now ("Round 3", "QF"...), "Out", or "Champion"
+  const STAGE = ["Round 1", "Round 2", "Round 3", "Round 4", "QF", "SF", "Final"];
+  const list = players.map((p, i) => {
+    const w = p.wins || 0, out = p.cls === "out";
+    return { ...p, order: i, picked: pickCount.get(p.name) || 0, wins: w,
+             oddsN: parseFloat(String(p.odds).replace(/[^0-9.\-]/g, "")) || 0,
+             stage: out ? -1 : w >= 7 ? 99 : w,                        // for sorting: furthest along first
+             stageTxt: out ? "Out" : w >= 7 ? "Champion" : STAGE[w] || "" };
+  });
   const { key, dir } = playerSort;
   list.sort((a, b) => {
     const x = a[key], y = b[key];
@@ -1095,17 +1108,20 @@ function renderPlayers(players, pickCount, rounds, byName) {
       lastGroup = p.group;
     }
     const sc = p.cls === "champ" ? "status-champ" : p.cls === "out" ? "status-out" : "status-alive";
+    const by = (pickedBy.get(p.name) || []).slice().sort((x, y) => x.localeCompare(y));
+    const pickedLine = `<div class="pickedby"><b>Picked by:</b> ${picksHidden() ? "<i>hidden until picks lock</i>" : by.length ? by.map(esc).join(", ") : "<i>nobody</i>"}</div>`;
     const odds = p.odds ? (String(p.odds).trim().startsWith("+") ? p.odds : "+" + p.odds) : "";
     const isOpen = openPlayers.has(p.name);
     const row = document.createElement("tr");
-    row.className = "prow" + (isOpen ? " open" : "");
+    row.className = "prow" + (isOpen ? " open" : "") + (p.cls === "out" ? " isout" : "");
     row.innerHTML = `
-      <td class="who pn" title="Click for match history">${flagImg(p.name)}${esc(p.name)}</td><td class="who quad">${esc(p.quad)}</td><td class="c">${esc(odds)}</td>
-      <td class="${sc}">${esc(p.status)}</td><td class="c">${p.n180}</td><td class="c">${p.n170}</td><td class="c">${p.n9}</td>
-      <td class="c">${picksHidden() ? "–" : p.picked}</td><td class="c pts">${fmt(p.pts)}</td>`;
+      <td class="who pn" title="Click for match history">${flagImg(p.name)}${esc(p.name)}${p.quad ? ` <span class="pquad">(${esc(p.quad)})</span>` : ""}</td>
+      <td class="c">${picksHidden() ? "–" : p.picked}</td><td class="c pts">${fmt(p.pts)}</td><td class="c">${p.wins}</td>
+      <td class="c">${p.n180}</td><td class="c">${p.n170}</td><td class="c">${p.n9}</td><td class="c">${esc(odds)}</td>
+      <td class="c ${sc}">${esc(p.stageTxt)}</td>`;
     const det = document.createElement("tr");
     det.className = "det"; det.hidden = !isOpen;
-    det.innerHTML = `<td colspan="${cols.length}"><div class="sticky-left">${historyPanel(p, rounds, byName)}</div></td>`;
+    det.innerHTML = `<td colspan="${cols.length}"><div class="sticky-left">${pickedLine}${historyPanel(p, rounds, byName)}</div></td>`;
     row.querySelector("td.pn").onclick = () => {
       det.hidden = !det.hidden; row.classList.toggle("open", !det.hidden);
       det.hidden ? openPlayers.delete(p.name) : openPlayers.add(p.name);
@@ -1222,6 +1238,7 @@ function showMatch(m) {
   const val = s => parseFloat(String(s).replace(/[^0-9.]/g, "")) || 0;
   const rows = [["3-Dart Average", "avg"], ["Checkout %", "co"], ["Highest Checkout", "hi"], ["100+ Checkouts", "c100"],
                 ["180s", "t180"], ["140+ Scores", "s140"], ["100+ Scores", "s100"]]
+    .filter(([, k]) => !(x.live && (k === "c100" || k === "s100")))   // the live feed doesn't carry 100+ checkouts / 100+ scores
     .filter(([, k]) => x[k][0] !== "" || x[k][1] !== "")
     .map(([label, k]) => {
       const [l, r] = x[k], lv = val(l), rv = val(r), tot = lv + rv;
@@ -1854,6 +1871,8 @@ async function load() {
     const { entries, unknown, groupNums } = readEntries(eRows, byName);
     const pickCount = new Map();
     entries.forEach(e => e.picks.forEach(p => pickCount.set(p.name, (pickCount.get(p.name) || 0) + 1)));
+    pickedBy = new Map();
+    entries.forEach(e => e.picks.forEach(p => { if (!pickedBy.has(p.name)) pickedBy.set(p.name, []); pickedBy.get(p.name).push(e.name); }));
 
     const { rounds } = buildBracket(byName);
     renderBoard(entries, groupNums, rounds, byName); clipDropStats(); renderPlayers(players, pickCount, rounds, byName); renderBracket(byName); renderSchedule(byName); renderToday(byName); renderRules();
