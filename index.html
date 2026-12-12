@@ -982,6 +982,7 @@ function showTip(td) {
 }
 function hideTip() { const t = document.getElementById("ptip"); if (t) t.style.display = "none"; }
 addEventListener("scroll", hideTip, { passive: true });
+document.addEventListener("click", e => { if (!e.target.closest("td.pk[data-pl]")) hideTip(); });   // tap elsewhere closes it (phones)
 function nextPanel(e, groupNums, rounds, byName) {
   if (hiddenFor(e.name)) return `<div class="dd"><div class="ddl"><div class="hd">Next matches</div><div class="nl">🔒 Picks are revealed when the tournament starts on Friday, December 11 at 2:00 PM ET.</div></div></div>`;
   const live = [], gone = [];
@@ -1046,14 +1047,13 @@ function renderBoard(entries, groupNums, rounds, byName) {
       const show = det.hidden;
       dets.forEach(d => d.hidden = !show); row.classList.toggle("open", show);
       show ? openEntrants.add(e.name) : openEntrants.delete(e.name);
-      if (!show) hideTip();
       clipDropStats();
     };
-    // While the entrant is open, hovering (or tapping) a pick shows that player's matches so far
+    // Hovering (or tapping) a pick shows that player's matches so far, whether or not the entrant is open
     row.querySelectorAll("td.pk[data-pl]").forEach(td => {
-      td.onmouseenter = () => { if (row.classList.contains("open")) showTip(td); };
+      td.onmouseenter = () => showTip(td);
       td.onmouseleave = hideTip;
-      td.onclick = () => { if (row.classList.contains("open")) showTip(td); };
+      td.onclick = () => showTip(td);
     });
     tb.append(row, ...dets);
   });
