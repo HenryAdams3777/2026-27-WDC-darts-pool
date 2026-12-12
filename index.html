@@ -140,7 +140,7 @@
   .box .row:last-child { border-bottom:0; }
   .box .row span:last-child { color:var(--yellow); font-weight:700; }
   #msg { margin-top:12px; }
-  tr.entry td.who { cursor:pointer; }
+  tr.entry, tr.entry td { cursor:pointer; }
   tr.entry td.who::after { content:" ▾"; color:var(--muted); font-size:12px; }
   tr.entry.open td.who::after { content:" ▴"; }
   tr.det > td { background:var(--panel); color:var(--white); padding:10px 14px 14px; white-space:normal; }
@@ -1043,7 +1043,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
     }
     dets.forEach(d => d.hidden = !isOpen);
     const det = dets[0];
-    row.querySelector("td.who").onclick = () => {
+    row.onclick = () => {                                  // click anywhere in the entrant's row to open / close it
       const show = det.hidden;
       dets.forEach(d => d.hidden = !show); row.classList.toggle("open", show);
       show ? openEntrants.add(e.name) : openEntrants.delete(e.name);
