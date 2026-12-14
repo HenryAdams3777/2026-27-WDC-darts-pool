@@ -373,6 +373,8 @@
   tr.prow td.pn { cursor:pointer; }
   #stats tr.prow, #stats tr.prow td { cursor:pointer; }
   #stats td .zero { color:#a9bdb1; }
+  #stats td .tsst { font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5b7a68; }
+  #stats td .tsst.out { color:#b4534a; }
   #stats th { cursor:pointer; white-space:nowrap; }
   tr.prow td.pn::after { content:" ▾"; color:var(--muted); font-size:12px; }
   tr.prow.open td.pn::after { content:" ▴"; }
@@ -695,7 +697,7 @@
       <thead><tr id="tsHead"></tr></thead>
       <tbody id="tsBody"></tbody>
     </table></div>
-    <div class="sub note">Tournament totals from every match so far. Click a player's name for their match history (click a match for full stats). Click a column header to sort. 95+/100+/105+/110+ = finished matches with a 3-dart average at or above that number.</div>
+    <div class="sub note">Tournament totals from every match so far. Click a player's name for their match history (click a match for full stats). Click a column header to sort. 95+ = finished matches averaging 95.00–99.99, 100+ = 100.00–104.99, 105+ = 105.00–109.99, 110+ = 110 or higher.</div>
   </section>
 </div>
 
@@ -1901,9 +1903,11 @@ function renderStatsTab(rounds, byName) {
     const p = byName.get(canon(st.name)) || byName.get(norm(st.name)) || { name: st.name };
     const isOpen = openStats.has(st.name), out = p.cls === "out";
     const row = document.createElement("tr");
-    row.className = "prow" + (isOpen ? " open" : "") + (out ? " isout" : "");
+    row.className = "prow" + (isOpen ? " open" : "");          // eliminated players are NOT greyed out here; their status is shown instead
     const z = v => v ? v : '<span class="zero">0</span>';
-    row.innerHTML = `<td class="who pn" title="Click for match history">${flagImg(p.name)}${esc(p.name)}</td>
+    const w = p.wins || 0;
+    const stTxt = out ? "Eliminated" : p.cls === "champ" || w >= 7 ? "Champion" : ["Round 1", "Round 2", "Round 3", "Round 4", "QF", "SF", "Final"][w] || "";
+    row.innerHTML = `<td class="who pn" title="Click for match history">${flagImg(p.name)}${esc(p.name)}${stTxt ? ` <span class="tsst ${out ? "out" : ""}">(${stTxt})</span>` : ""}</td>
       <td class="c">${st.m}</td><td class="c">${z(st.t180)}</td><td class="c">${z(st.t170)}</td><td class="c">${z(st.n9)}</td>
       <td class="c">${st.co < 0 ? "–" : st.co.toFixed(1) + "%"}</td><td class="c">${st.hi || "–"}</td>
       <td class="c">${z(st.a95)}</td><td class="c">${z(st.a100)}</td><td class="c">${z(st.a105)}</td><td class="c">${z(st.a110)}</td>`;
