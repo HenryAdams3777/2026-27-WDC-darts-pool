@@ -1918,8 +1918,14 @@ function renderStatsTab(rounds, byName) {
   const tb = document.getElementById("tsBody"); tb.innerHTML = "";
   if (!TSTATS.length) { tb.innerHTML = `<tr><td colspan="${cols.length}" class="who">No stats yet.</td></tr>`; return; }
   const { key, dir } = tsSort;
-  const list = TSTATS.slice().sort((a, b) => key === "name" ? a.name.localeCompare(b.name) * dir
-                                     : ((a[key] - b[key]) * dir) || a.name.localeCompare(b.name));
+  // Sorting by an average band: ties go to 110+, then 105+, 100+, 95+ (the other bands, highest first), then name
+  const BANDS = ["a110", "a105", "a100", "a95"];
+  const ties = BANDS.includes(key) ? BANDS.filter(k => k !== key) : [];
+  const list = TSTATS.slice().sort((a, b) => {
+    if (key === "name") return a.name.localeCompare(b.name) * dir;
+    for (const k of [key, ...ties]) { const d = (a[k] - b[k]) * dir; if (d) return d; }
+    return a.name.localeCompare(b.name);
+  });
   for (const st of list) {
     const p = byName.get(canon(st.name)) || byName.get(norm(st.name)) || { name: st.name };
     const isOpen = openStats.has(st.name), out = p.cls === "out";
