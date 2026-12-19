@@ -781,7 +781,7 @@ const H2H_CSV_URL = H2H_GID ? pubCsv(H2H_GID) : "";
 const TSTATS_CSV_URL = TSTATS_GID ? pubCsv(TSTATS_GID) : "";
 
 const ROUND_NAMES = ["Round 1","Round 2","Round 3","Round 4","Quarter-Final","Semi-Final","Final","Champion"];
-const norm = s => String(s ?? "").replace(/[\u00D8\u00F8\u2205\u2300]/g, "").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’‘]/g,"'").toLowerCase().replace(/\s+/g," ").trim();
+const norm = s => String(s ?? "").replace(/[\u00D8\u00F8\u2205\u2300]/g, "").replace(/^[\s:;,|·•–—-]+|[\s:;,|·•–—-]+$/g, "").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’‘]/g,"'").toLowerCase().replace(/\s+/g," ").trim();
 const num = v => { const x = parseFloat(String(v ?? "").replace(/[^0-9.\-]/g,"")); return isNaN(x) ? 0 : x; };
 const fmt = x => (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, "");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
@@ -1172,7 +1172,8 @@ function drawQuadrant(name) {
 // Different spellings used by darts-championship.com → spelling on your Groups tab
 const NAME_ALIASES = { "robert owen": "rob owen", "michael mansell": "mickey mansell", "cameron crabtree": "cam crabtree" };
 // Stray symbols the schedule site tacks onto names (e.g. "Luke Humphries Ø") are dropped so names still match
-const cleanName = n => String(n ?? "").replace(/[\u00D8\u00F8\u2205\u2300]/g, "").replace(/\s+/g, " ").trim();
+const cleanName = n => String(n ?? "").replace(/[\u00D8\u00F8\u2205\u2300]/g, "").replace(/\s+/g, " ")
+  .replace(/^[\s:;,|·•–—-]+|[\s:;,|·•–—-]+$/g, "").trim();   // also drops a stray " :" or "-" before/after a name
 const canon = n => { const k = norm(cleanName(n)).replace(/-/g, " ").replace(/\s+/g, " "); return NAME_ALIASES[k] || k; };
 
 // Reads cells like "#65(4)Luke HumphriesvsOwen Bates(96)" or "#97 (R3)TBDvsTBD" → Map(matchNo → {a, b})
