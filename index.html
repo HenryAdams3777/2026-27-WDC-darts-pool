@@ -1262,13 +1262,14 @@ function side(x, name) {
 
 let CUR_BYNAME = new Map();
 // "View … on the bracket ›" link for the popups (left out when the popup was opened from the Bracket tab)
-function bracketLink(a, b, late) {
+function bracketLink(a, b, late, level) {
   if (document.querySelector(".tabs > .tab.on")?.dataset.t === "bracket") return "";
-  const who = a || b;
+  const who = a || b, other = a ? b : "";
   if (!who) return "";
-  if (late) return `<a class="tobracket mlink" href="#" data-goq="5" data-gop="${esc(who)}">View match on bracket ›</a>`;
+  const extra = `data-gop="${esc(who)}" data-gop2="${esc(other || "")}" data-gol="${level || ""}"`;
+  if (late) return `<a class="tobracket mlink" href="#" data-goq="5" ${extra}>View match on bracket ›</a>`;
   const q = (CUR_BYNAME.get(canon(who)) || {}).quad, qi = QUARTERS.indexOf(q);
-  return qi >= 0 ? `<a class="tobracket mlink" href="#" data-goq="${qi + 1}" data-gop="${esc(who)}">View match on bracket ›</a>` : "";
+  return qi >= 0 ? `<a class="tobracket mlink" href="#" data-goq="${qi + 1}" ${extra}>View match on bracket ›</a>` : "";
 }
 // small "Group 7" line under a player's name in the popup banners
 const grpLine = p => p && p.group ? `<span class="ngrp">${esc(p.group)}</span>` : "";
@@ -1308,7 +1309,7 @@ function showMatch(m) {
     <h3>${x.live ? "Live statistics" : "Match statistics"}</h3>
     <div class="stats">${rows || '<div class="mnote">No stats yet.</div>'}</div>
     ${x.live ? previewSections(x.p1, x.p2) : ""}
-    ${bracketLink(x.p1, x.p2, x.m >= 125)}
+    ${bracketLink(x.p1, x.p2, x.m >= 125, levelOfNum(x.m))}
 `;
   document.getElementById("modal").hidden = false;
 }
@@ -1564,7 +1565,7 @@ function showPreview(a, b, m, level) {
       <div class="side r">${photo(b)}<div class="nm">${esc(pb.name)}${sd(pb)}${flagImg(pb.name).replace('class="fl"', 'class="fl" style="margin:0 0 0 6px"')}${grpLine(pb)}</div></div>
     </div>
     ${previewSections(a, b)}
-    ${bracketLink(a, b, (m && m >= 125) || level >= 6)}`;
+    ${bracketLink(a, b, (m && m >= 125) || level >= 6, level || (m ? levelOfNum(m) : 0))}`;
   document.getElementById("modal").hidden = false;
 }
 // Players tab → that player's quadrant on the Bracket tab, scrolled to their first match
@@ -1576,8 +1577,15 @@ document.addEventListener("click", e => {
   bracketView = +a.dataset.goq;
   document.querySelector('.tabs > .tab[data-t="bracket"]').click();
   renderBracket(CUR_BYNAME);
-  const who = canon(a.dataset.gop);
-  const box = [...document.querySelectorAll("#bracketBody .match")].find(m => [...m.querySelectorAll(".nm")].some(n => canon(n.getAttribute("title") || n.textContent) === who));
+  const who = canon(a.dataset.gop), who2 = canon(a.dataset.gop2 || ""), lvl = +a.dataset.gol || 0;
+  const namesIn = m => [...m.querySelectorAll(".nm")].map(n => canon(n.getAttribute("title") || n.textContent));
+  const boxes = [...document.querySelectorAll("#bracketBody .match")];
+  const mine = boxes.filter(m => namesIn(m).includes(who));
+  // round columns on screen: quadrant views start at Round 1, the Semi-Finals & Final view starts at the Quarter-Finals
+  const colOf = m => { const cols = [...document.querySelectorAll("#bracketBody .round")]; const i = cols.indexOf(m.closest(".round")); return i < 0 ? 0 : i + (bracketView === 5 ? 5 : 1); };
+  const box = (who2 && mine.find(m => namesIn(m).includes(who2)))         // the exact matchup
+           || (lvl && mine.find(m => colOf(m) === lvl))                      // opponent not known yet: that round
+           || mine[mine.length - 1];                                         // otherwise their furthest match
   if (box) { box.scrollIntoView({ behavior: "smooth", block: "center" }); box.classList.add("flash"); setTimeout(() => box.classList.remove("flash"), 3800); }
 });
 document.addEventListener("click", e => {
@@ -1822,8 +1830,8 @@ function renderSchedule(byName) {
         return `<li class="${c.cls}" ${c.attrs}><span class="mn">M${m}</span>${pn(a)}${vsOrScore(c, a)}${pn(b)}</li>`;
       }).join("") + "</ul>";
     }
-    if (!m1 && LIVE.size) {
-      const games = [...LIVE.entries()].filter(([n, x]) => n > 64 && sessionOf(n) === sn && (x.a || x.b));
+    if (!m1 && (LIVE.size || MATCHES.byNum.size)) {
+      const games = laterGames(sn).map(n => [n, pairOf(n, byName)]).filter(([n, x]) => x.a || x.b);
       if (games.length) list = "<ul>" + games.map(([n, x]) => {
         const nm = v => v ? esc((byName.get(canon(v)) || { name: v }).name) : '<span class="sub">TBD</span>';
         const sd = v => { const p = v && byName.get(canon(v)); return p && p.seed ? `<span class="sd">(${esc(p.seed)})</span> ` : ""; };
@@ -1843,13 +1851,24 @@ function renderSchedule(byName) {
 
 /* ---------- Today's matches (top of Home) ---------- */
 // Matches in one session: Round 1 from the draw, later rounds from the Schedule tab's live pairings.
+// Players in a Round 2+ match: Schedule tab pairing, filled in from the Results Import tab where it's blank
+function pairOf(n, byName) {
+  const full = v => v ? (byName.get(canon(v)) || byName.get(norm(v)) || { name: v }).name : "";
+  const L = LIVE.get(n) || {}, X = MATCHES.byNum.get(n) || {};
+  return { a: full(L.a) || full(X.p1), b: full(L.b) || full(X.p2) };
+}
+function laterGames(sn) {                     // match numbers (65+) in a session, from both tabs
+  const set = new Set();
+  LIVE.forEach((x, n) => { if (n > 64 && sessionOf(n) === sn) set.add(n); });
+  MATCHES.byNum.forEach((x, n) => { if (n > 64 && sessionOf(n) === sn) set.add(n); });
+  return [...set].sort((x, y) => x - y);
+}
 function sessionGames(s, byName) {
   const [sn, , , , , m1, m2] = s;
   const full = v => v ? (byName.get(canon(v)) || byName.get(norm(v)) || { name: v }).name : "";
   if (m1) { const byMatch = new Map(DRAW.map(([m, a, b]) => [m, [a, b]]));
             return Array.from({ length: m2 - m1 + 1 }, (_, k) => m1 + k).map(m => ({ m, a: (byMatch.get(m) || [])[0] || "", b: (byMatch.get(m) || [])[1] || "" })); }
-  const out = [];
-  LIVE.forEach((x, n) => { if (n > 64 && sessionOf(n) === sn) out.push({ m: n, a: full(x.a), b: full(x.b) }); });
+  const out = laterGames(sn).map(n => ({ m: n, ...pairOf(n, byName) }));
   // no pairings listed yet: still show the match numbers for this session
   if (!out.length) for (let n = 65; n <= 127; n++) if (sessionOf(n) === sn) out.push({ m: n, a: "", b: "" });
   return out.sort((x, y) => x.m - y.m);
