@@ -245,6 +245,7 @@
   .day h3 { margin:0 0 8px; font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:var(--yellow); font-size:24px; letter-spacing:.03em; }
   .sess { background:var(--panel); border-left:4px solid #3fae5a; padding:10px 14px; margin-bottom:8px; }
   .sess.past { opacity:.55; }
+  .donehead { margin:28px 0 12px; padding-top:14px; border-top:2px solid rgba(255,255,255,.15); font-family:var(--head); font-style:italic; font-weight:800; text-transform:uppercase; color:#b9d3c3; font-size:20px; letter-spacing:.03em; }
   .sess.next { border-left-color:var(--yellow); box-shadow:0 0 0 2px var(--yellow); }
   .sess .top { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:14px; }
   .sess .top b { font-family:var(--head); font-style:italic; font-weight:800; font-size:19px; color:var(--yellow); text-transform:uppercase; letter-spacing:.03em; }
@@ -1838,16 +1839,19 @@ function renderSchedule(byName) {
   const wins = n => (byName.get(norm(n)) || {}).wins || 0;
   const seed = n => (byName.get(norm(n)) || {}).seed || "";
   const byMatch = new Map(DRAW.map(([m, a, b]) => [m, [a, b]]));
-  let html = "", lastDay = null, lastRound = null;
+  // Build each day as its own block so finished days can be moved below the upcoming ones
+  const days = [];
+  let html = "", lastDay = null, lastRound = null, day = null, breakBefore = null;
   SESSIONS.forEach((s, i) => {
     const [sn, d, h, mi, label, m1, m2] = s;
     const round = label.split(" · ")[0].replace(" + Round 4", "");
     if (round !== lastRound) {
-      if (lastRound === "Round 2") html += `<div class="break">Christmas break · 24–26 December</div>`;
+      if (lastRound === "Round 2") breakBefore = d;
       lastRound = round;
     }
-    if (d !== lastDay) { if (lastDay) html += `</div>`; html += `<div class="day"><h3>${dayLabel(d)}</h3>`; lastDay = d; }
+    if (d !== lastDay) { day = { d, html: `<div class="day"><h3>${dayLabel(d)}</h3>`, done: true }; days.push(day); lastDay = d; }
     const past = nextIdx === -1 || i < nextIdx;
+    if (!past) day.done = false;
     let list = "";
     if (m1) {
       list = "<ul>" + Array.from({ length: m2 - m1 + 1 }, (_, k) => m1 + k).map(m => {
@@ -1869,11 +1873,14 @@ function renderSchedule(byName) {
       }).join("") + "</ul>";
     }
     const fmtTxt = FORMAT[round] || "";
-    html += `<div class="sess ${past ? "past" : ""} ${i === nextIdx ? "next" : ""}">
+    day.html += `<div class="sess ${past ? "past" : ""} ${i === nextIdx ? "next" : ""}">
       <div class="top"><span><b>${timeLabel(h, mi)}</b> · ${esc(label)}${i === nextIdx ? '<span class="badge">NEXT</span>' : ""}</span>
       <span class="sub">Session ${sn}${fmtTxt ? " · " + fmtTxt : ""}</span></div>${list}</div>`;
   });
-  html += `</div>`;
+  const dayHtml = x => (x.d === breakBefore ? `<div class="break">Christmas break · 24–26 December</div>` : "") + x.html + `</div>`;
+  const upcoming = days.filter(x => !x.done), completed = days.filter(x => x.done);
+  html = upcoming.map(dayHtml).join("");
+  if (completed.length) html += `<h2 class="donehead">Completed</h2>` + completed.map(dayHtml).join("");
   document.getElementById("scheduleBody").innerHTML = html;
 }
 
