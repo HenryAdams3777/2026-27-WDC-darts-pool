@@ -1953,7 +1953,7 @@ function readTStats(rows) {
              hi: n(r, C.hi), a95: n(r, C.a95), a100: n(r, C.a100), a105: n(r, C.a105), a110: n(r, C.a110) };
   });
 }
-let tsSort = { key: "t180", dir: -1 };
+let tsSort = { key: "a110", dir: -1 };   // default: most 110+ matches, ties broken by 105+, 100+, then 95+
 const openStats = new Set();
 function renderStatsTab(rounds, byName) {
   const cols = [["name", "Player"], ["m", "Matches", "c"], ["t180", "180s", "c"], ["t170", "170 COs", "c"], ["n9", "9-Darters", "c"],
@@ -1968,8 +1968,14 @@ function renderStatsTab(rounds, byName) {
   const tb = document.getElementById("tsBody"); tb.innerHTML = "";
   if (!TSTATS.length) { tb.innerHTML = `<tr><td colspan="${cols.length}" class="who">No stats yet.</td></tr>`; return; }
   const { key, dir } = tsSort;
-  const list = TSTATS.slice().sort((a, b) => key === "name" ? a.name.localeCompare(b.name) * dir
-                                     : ((a[key] - b[key]) * dir) || a.name.localeCompare(b.name));
+  const BANDS = ["a110", "a105", "a100", "a95"];
+  const ties = BANDS.includes(key) ? BANDS.filter(k => k !== key) : [];   // average columns: then 110+, 105+, 100+, 95+
+  const list = TSTATS.slice().sort((a, b) => {
+    if (key === "name") return a.name.localeCompare(b.name) * dir;
+    let d = (a[key] - b[key]) * dir;
+    for (const k of ties) { if (d) break; d = b[k] - a[k]; }
+    return d || a.name.localeCompare(b.name);
+  });
   for (const st of list) {
     const p = byName.get(canon(st.name)) || byName.get(norm(st.name)) || { name: st.name };
     const isOpen = openStats.has(st.name), out = p.cls === "out";
