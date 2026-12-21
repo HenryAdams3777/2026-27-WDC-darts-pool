@@ -1018,12 +1018,36 @@ function nextPanel(e, groupNums, rounds, byName) {
     (gone.length ? `<div class="outl">Eliminated: ${gone.join(", ")}</div>` : "") + `</div></div>`;
 }
 
+// Round columns on the leaderboard: R1, R2 … only once that round has started
+const RCOLS = ["R1", "R2", "R3", "R4", "QF", "SF", "F"];
+function roundsStarted(byName) {
+  let n = 1;
+  const ps = [...new Set(byName.values())];
+  for (let r = 2; r <= 7; r++) {
+    const [lo, hi] = ROUND_RANGE[r];
+    let started = ps.some(p => (p.wins || 0) >= r || (p.out && (p.wins || 0) === r - 1));
+    if (!started) MATCHES.byNum.forEach((x, m) => { if (m >= lo && m <= hi && (x.s1 !== "" || x.winner)) started = true; });
+    if (started) n = r; else break;
+  }
+  return n;
+}
+// An entrant's picks in one round: "won/played", counting only matches that have finished
+function roundRecord(e, r) {
+  let won = 0, played = 0;
+  e.picks.forEach(p => {
+    const w = p.wins || 0;
+    if (w >= r) { won++; played++; }
+    else if (p.out && w === r - 1) played++;
+  });
+  return { won, played };
+}
 function renderBoard(entries, groupNums, rounds, byName) {
+  const nR = roundsStarted(byName), FIXED = 6 + nR;   // #, Entrant, Points, Alive, round columns, 180s, 170 COs, 9-Dart
   const note = document.getElementById("revealNote");
   note.hidden = !picksHidden();
   note.textContent = "🔒 Picks are hidden until the tournament starts on Friday, December 11 at 2:00 PM ET.";
   document.getElementById("bHead").innerHTML =
-    `<th class="c sticky1">#</th><th class="sticky2">Entrant</th><th class="c">Points</th><th class="c">Alive</th><th class="c">Wins</th><th class="c"><span class="nc">180s</span></th><th class="c"><span class="nc">170 COs</span></th><th class="c">9-Dart</th>` +
+    `<th class="c sticky1">#</th><th class="sticky2">Entrant</th><th class="c">Points</th><th class="c">Alive</th>${RCOLS.slice(0, nR).map(r => `<th class="c">${r}</th>`).join("")}<th class="c"><span class="nc">180s</span></th><th class="c"><span class="nc">170 COs</span></th><th class="c">9-Dart</th>` +
     groupNums.map(g => `<th>Group ${g}</th>`).join("");
   const key = e => Math.round(e.pts * 10) + "|" + e.alive + "|" + e.tb;
   entries.sort((a, b) => b.pts - a.pts || b.alive - a.alive || b.tb - a.tb || a.name.localeCompare(b.name));
@@ -1043,19 +1067,23 @@ function renderBoard(entries, groupNums, rounds, byName) {
     const row = document.createElement("tr");
     row.className = "entry" + (isOpen ? " open" : "");
     row.innerHTML = `<td class="rank sticky1">${rank}</td><td class="who sticky2">${esc(e.name)}</td>` +
-      `<td class="c pts">${fmt(e.pts)}</td><td class="c">${e.alive}</td><td class="c">${e.wins}</td><td class="c">${e.n180}</td><td class="c">${e.n170}</td><td class="c">${e.n9}</td>${cells}`;
+      `<td class="c pts">${fmt(e.pts)}</td><td class="c">${e.alive}</td>${RCOLS.slice(0, nR).map((lab, i) => {
+        if (hiddenFor(e.name)) return `<td class="c">–</td>`;
+        const { won, played } = roundRecord(e, i + 1);
+        return `<td class="c">${played ? `${won}/${played}` : "–"}</td>`;
+      }).join("")}<td class="c">${e.n180}</td><td class="c">${e.n170}</td><td class="c">${e.n9}</td>${cells}`;
     // Drop-down: next matches fill the left side; each pick's record, 180s, 170 COs and 9-darters sit directly under it
     const STATS = [["Record", p => `${p.wins || 0}-${p.out ? 1 : 0}`], ["180s", p => p.n180 || 0], ["170 COs", p => p.n170 || 0], ["9-Darters", p => p.n9 || 0]];
     const dets = [];
     if (hiddenFor(e.name)) {
       const d = document.createElement("tr"); d.className = "det";
-      d.innerHTML = `<td colspan="${8 + groupNums.length}"><div class="sticky-left">${nextPanel(e, groupNums, rounds, byName)}</div></td>`;
+      d.innerHTML = `<td colspan="${FIXED + 1 + groupNums.length}"><div class="sticky-left">${nextPanel(e, groupNums, rounds, byName)}</div></td>`;
       dets.push(d);
     } else {
       // one row: next matches on the left, then a stack of the four stats under each pick
       const d = document.createElement("tr"); d.className = "det dstat";
       const stack = vals => `<div class="stk">${vals.map(v => `<div>${v}</div>`).join("")}</div>`;
-      d.innerHTML = `<td class="nxcell" colspan="7">${nextPanel(e, groupNums, rounds, byName)}</td>` +
+      d.innerHTML = `<td class="nxcell" colspan="${FIXED}">${nextPanel(e, groupNums, rounds, byName)}</td>` +
         `<td class="dl">${stack(STATS.map(([l]) => l + ":"))}</td>` +
         groupNums.map(g => { const p = e.byGroup[g]; return `<td class="dv">${p ? stack(STATS.map(([, f]) => f(p))) : ""}</td>`; }).join("");
       dets.push(d);
@@ -1076,7 +1104,7 @@ function renderBoard(entries, groupNums, rounds, byName) {
     });
     tb.append(row, ...dets);
   });
-  if (!entries.length) tb.innerHTML = `<tr><td colspan="${8 + groupNums.length}" class="who">No entries yet.</td></tr>`;
+  if (!entries.length) tb.innerHTML = `<tr><td colspan="${FIXED + 1 + groupNums.length}" class="who">No entries yet.</td></tr>`;
   setPanelWidth();
 }
 
