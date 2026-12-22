@@ -383,6 +383,7 @@
   #stats td .tsst { font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5b7a68; }
   #stats td .tsst.out { color:#b4534a; }
   #stats th { cursor:pointer; white-space:nowrap; }
+  @media (min-width:601px) and (max-width:1150px) { #stats #tsHead th, #stats #tsBody > tr.prow > td { padding-left:5px; padding-right:5px; } }   /* small desktop windows: fit without sideways scrolling */
   tr.prow td.pn::after { content:" ▾"; color:var(--muted); font-size:12px; }
   tr.prow.open td.pn::after { content:" ▴"; }
   table.hist { width:auto; min-width:640px; border-spacing:0 2px; font-size:13px; }
@@ -704,7 +705,7 @@
       <thead><tr id="tsHead"></tr></thead>
       <tbody id="tsBody"></tbody>
     </table></div>
-    <div class="sub note">Tournament totals from every match so far. Click a player's name for their match history (click a match for full stats). Click a column header to sort. 95+ = finished matches averaging 95.00–99.99, 100+ = 100.00–104.99, 105+ = 105.00–109.99, 110+ = 110 or higher.</div>
+    <div class="sub note">Tournament totals from every match so far. Click a player's name for their match history (click a match for full stats). Click a column header to sort. 80+ = finished matches averaging 80.00–84.99, 85+ = 85.00–89.99, 90+ = 90.00–94.99, 95+ = 95.00–99.99, 100+ = 100.00–104.99, 105+ = 105.00–109.99, 110+ = 110 or higher.</div>
   </section>
 
   <div class="ad"><img src="ad.jpg" alt="180 — Track. Compete. Dominate. Coming soon. Sponsored by Midwest Tungsten Service" loading="lazy"></div>
@@ -1960,11 +1961,21 @@ function readTStats(rows) {
              hi: n(r, C.hi), a95: n(r, C.a95), a100: n(r, C.a100), a105: n(r, C.a105), a110: n(r, C.a110) };
   });
 }
-let tsSort = { key: "a110", dir: -1 };   // default: most 110+ matches, ties broken by 105+, 100+, then 95+
+// 80+, 85+ and 90+ aren't on the Tournament Stats tab, so they're counted from the finished matches on the Results Import tab.
+// Same rule as the sheet's columns: each match counts once, in its own 5-point band. null = match results didn't load.
+function addLowBands(list, matches) {
+  for (const st of list) {
+    const avgs = (matches.byPlayer.get(canon(st.name)) || []).filter(x => x.winner).map(x => parseFloat(x.avg[side(x, st.name).i]));
+    const count = lo => matches.byNum.size ? avgs.filter(a => a >= lo && a < lo + 5).length : null;
+    st.a80 = count(80); st.a85 = count(85); st.a90 = count(90);
+  }
+}
+let tsSort = { key: "a110", dir: -1 };   // default: most 110+ matches, ties broken by 105+, 100+, 95+, 90+, 85+, then 80+
 const openStats = new Set();
 function renderStatsTab(rounds, byName) {
-  const cols = [["name", "Player"], ["m", "Matches", "c"], ["t180", "180s", "c"], ["t170", "170 COs", "c"], ["n9", "9-Darters", "c"],
-                ["co", "Checkout %", "c"], ["hi", "High CO", "c"], ["a95", "95+", "c"], ["a100", "100+", "c"], ["a105", "105+", "c"], ["a110", "110+", "c"]];
+  const cols = [["name", "Player"], ["m", "Matches", "c"], ["t180", "180s", "c"], ["t170", "170 COs", "c"], ["n9", "9 Dart", "c"],
+                ["co", "CO%", "c"], ["hi", "High CO", "c"],
+                ["a80", "80+", "c"], ["a85", "85+", "c"], ["a90", "90+", "c"], ["a95", "95+", "c"], ["a100", "100+", "c"], ["a105", "105+", "c"], ["a110", "110+", "c"]];
   const head = document.getElementById("tsHead");
   head.innerHTML = cols.map(([k, l, c]) => `<th class="${c || ""} ${tsSort.key === k ? "sorted" : ""}" data-k="${k}">${["180s", "170 COs"].includes(l) ? `<span class="nc">${l}</span>` : l}${tsSort.key === k ? (tsSort.dir < 0 ? " ▾" : " ▴") : ""}</th>`).join("");
   head.querySelectorAll("th").forEach(th => th.onclick = () => {
@@ -1975,8 +1986,8 @@ function renderStatsTab(rounds, byName) {
   const tb = document.getElementById("tsBody"); tb.innerHTML = "";
   if (!TSTATS.length) { tb.innerHTML = `<tr><td colspan="${cols.length}" class="who">No stats yet.</td></tr>`; return; }
   const { key, dir } = tsSort;
-  const BANDS = ["a110", "a105", "a100", "a95"];
-  const ties = BANDS.includes(key) ? BANDS.filter(k => k !== key) : [];   // average columns: then 110+, 105+, 100+, 95+
+  const BANDS = ["a110", "a105", "a100", "a95", "a90", "a85", "a80"];
+  const ties = BANDS.includes(key) ? BANDS.filter(k => k !== key) : [];   // average columns: then 110+, 105+, 100+, 95+, 90+, 85+, 80+
   const list = TSTATS.slice().sort((a, b) => {
     if (key === "name") return a.name.localeCompare(b.name) * dir;
     let d = (a[key] - b[key]) * dir;
@@ -1994,6 +2005,7 @@ function renderStatsTab(rounds, byName) {
     row.innerHTML = `<td class="who pn" title="Click for match history">${flagImg(p.name)}${esc(p.name)}${stTxt ? ` <span class="tsst ${out ? "out" : ""}">(${stTxt})</span>` : ""}</td>
       <td class="c">${st.m}</td><td class="c">${z(st.t180)}</td><td class="c">${z(st.t170)}</td><td class="c">${z(st.n9)}</td>
       <td class="c">${st.co < 0 ? "–" : st.co.toFixed(1) + "%"}</td><td class="c">${st.hi || "–"}</td>
+      ${[st.a80, st.a85, st.a90].map(v => `<td class="c">${v === null ? "–" : z(v)}</td>`).join("")}
       <td class="c">${z(st.a95)}</td><td class="c">${z(st.a100)}</td><td class="c">${z(st.a105)}</td><td class="c">${z(st.a110)}</td>`;
     const det = document.createElement("tr");
     det.className = "det"; det.hidden = !isOpen;
@@ -2036,6 +2048,7 @@ async function load() {
     STATS = stRows ? readStats(stRows) : new Map();
     LIVE = sRows ? readLive(sRows) : new Map();
     MATCHES = mRows ? readMatches(mRows) : { byNum: new Map(), byPair: new Map(), byPlayer: new Map() };
+    addLowBands(TSTATS, MATCHES);
 
     const results = rRows ? readResults(rRows) : null;
     const { players, hasResults } = readPlayers(pRows, results);
