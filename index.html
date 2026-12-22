@@ -943,7 +943,7 @@ function readEntries(rows, byName) {
     }).filter(Boolean);
     const e = {
       name: r[nc].trim(), picks, byGroup,
-      pts: picks.reduce((s, p) => s + p.pts, 0),
+      pts: Math.round(picks.reduce((s, p) => s + p.pts, 0) * 10) / 10,   // nearest 0.1, so equal totals really tie
       n180: picks.reduce((s, p) => s + p.n180, 0),
       n170: picks.reduce((s, p) => s + p.n170, 0),
       n9: picks.reduce((s, p) => s + (p.n9 || 0), 0),
